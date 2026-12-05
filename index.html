@@ -1,210 +1,222 @@
 <!doctype html>
 <html lang="ja">
-<style>
-.table {
-  position: relative;
-}
-
-.pocket {
-  width: clamp(40px, 9vw, 72px);
-  font-size: clamp(21px, 4.5vw, 34px);
-}
-
-/* 現在の穴だけに、明るい輪と暗い外枠を付ける */
-.pocket.current {
-  outline: 2px solid #fff8cb;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 6px #31472a;
-}
-
-/* 台の向きを示す左矢印と白球 */
-.table::before,
-.table::after {
-  position: absolute;
-  top: 50%;
-  pointer-events: none;
-}
-
-.table::before {
-  content: "←";
-  left: calc(50% - 5px);
-  transform: translate(-100%, -50%);
-  color: #24492f;
-  font-size: clamp(30px, 6vw, 54px);
-  font-weight: 800;
-  line-height: 1;
-  animation: arrow-color 2.6s ease-in-out infinite alternate;
-}
-
-.table::after {
-  content: "";
-  left: calc(50% + 5px);
-  transform: translateY(-50%);
-  width: clamp(20px, 3.6vw, 32px);
-  aspect-ratio: 1;
-  border: 2px solid #25382b;
-  border-radius: 50%;
-  background: #fff;
-}
-
-@keyframes arrow-color {
-  to { color: #315983; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .table::before { animation: none; }
-}
-</style>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ファール位置</title>
+<title>ビリヤード得点ボード</title>
 <style>
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
-  margin: 0; min-height: 100vh; min-height: 100svh; padding: 16px;
-  display: grid; place-items: center;
-  background: #101819; color: #eef5ed; font: 16px system-ui, sans-serif;
+  margin: 0;
+  background: #101719;
+  color: #f5f7ee;
+  font: 16px system-ui, sans-serif;
 }
-main { width: min(100%, 880px); }
-h1 { font-size: clamp(22px, 4vw, 32px); margin: 0 0 14px; }
-.table {
-  aspect-ratio: 2 / 1; padding: 8px;
-  display: grid; grid-template: repeat(2, 1fr) / repeat(3, 1fr);
-  background: #92ce54; border: 10px solid #35543c; border-radius: 22px;
+main { max-width: 1100px; margin: auto; padding: 20px; }
+h1 { font-size: 24px; margin: 0 0 16px; }
+h2 { margin: 0; font-size: 19px; overflow-wrap: anywhere; }
+header {
+  padding: 16px;
+  background: #263632;
+  border-radius: 16px;
+  margin-bottom: 16px;
 }
-.pocket {
-  display: grid; place-items: center; justify-self: center; align-self: start;
-  width: clamp(34px, 8vw, 64px); aspect-ratio: 1;
-  border: 3px solid #213748; border-radius: 50%;
-  background: #354944; color: white;
-  font-size: clamp(18px, 4vw, 30px); font-weight: 800;
+strong { color: #ffe167; font-size: 38px; }
+#players {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 12px;
 }
-.pocket:nth-child(n+4) { align-self: end; }
-.pocket:nth-child(3n+1) { justify-self: start; }
-.pocket:nth-child(3n) { justify-self: end; }
-.pocket.current {
-  background: #ffec38; color: #171b0f;
-  outline: 3px solid #fff6aa; outline-offset: 2px;
-}
-.pocket.next { background: #ffac39; color: #171b0f; }
-.controls {
-  display: grid; grid-template-columns: auto 1fr auto;
-  gap: 12px; align-items: center; margin-top: 16px; text-align: center;
-}
+article { background: #20302c; border-radius: 14px; padding: 14px; }
+.actions, nav { display: flex; flex-wrap: wrap; gap: 8px; }
+nav { margin-top: 16px; }
+button, textarea { font: inherit; }
 button {
-  width: clamp(54px, 12vw, 80px); aspect-ratio: 1;
-  border: 0; border-radius: 50%; background: #ecf3ef; color: #233530;
-  font: 700 clamp(30px, 6vw, 46px)/1 system-ui;
-  cursor: pointer; touch-action: manipulation;
+  cursor: pointer;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: #e7f1e9;
+  color: #17251f;
+  touch-action: manipulation;
 }
-#forward { background: #487fb9; color: white; }
-button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
-strong {
-  display: block; color: #ffec38;
-  font-size: clamp(28px, 7vw, 54px); line-height: 1.1;
+button:disabled { opacity: .5; cursor: default; }
+#advance, #start button { background: #ffe167; }
+textarea {
+  display: block;
+  width: min(100%, 330px);
+  margin: 8px 0 12px;
+  padding: 8px;
 }
-small { display: block; margin-top: 4px; color: #ffc367; }
-#storage { text-align: center; }
-</style>
-<style>
-.table {
-  /* 中央列と右列のポケットの中心を結んだときの中点 */
-  --cue-x: calc(75% - 5px - clamp(10px, 2.25vw, 18px));
-  --cue-size: clamp(20px, 3.6vw, 32px);
-}
-
-.table::after {
-  left: var(--cue-x);
-  width: var(--cue-size);
-  transform: translate(-50%, -50%);
-}
-
-.table::before {
-  content: "";
-  left: calc(var(--cue-x) - var(--cue-size) / 2 - 8px);
-  transform: translate(-100%, -50%);
-  width: clamp(32px, 6vw, 58px);
-  height: clamp(20px, 3.5vw, 34px);
-  background: #ffb900;
-  clip-path: polygon(0 50%, 36% 0, 36% 30%, 100% 30%,
-                     100% 70%, 36% 70%, 36% 100%);
-  animation: warm-arrow 2.6s ease-in-out infinite alternate;
-}
-
-@keyframes warm-arrow {
-  to { background: #ffcf27; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .table::before { animation: none; }
-}
+.score { margin-bottom: 0; }
 </style>
 </head>
 <body>
 <main>
-  <h1>ファール位置</h1>
-  <div class="table" role="group" aria-label="ビリヤード台のポケット">
-    <span class="pocket">1</span>
-    <span class="pocket">3</span>
-    <span class="pocket">5</span>
-    <span class="pocket">2</span>
-    <span class="pocket">4</span>
-    <span class="pocket">6</span>
-  </div>
-  <div class="controls">
-    <button id="back" type="button" aria-label="前のポケットに戻す">−</button>
-    <div aria-live="polite">
-      現在のファール位置
-      <strong id="current">5</strong>
-      <small id="next">次は 6</small>
-    </div>
-    <button id="forward" type="button" aria-label="次のポケットに進む">＋</button>
-  </div>
-  <p id="storage" role="status" hidden>このブラウザでは位置を保存できません。</p>
+  <h1>ビリヤード得点ボード</h1>
+  <form id="start">
+    <label for="names">プレイヤー名（1行に1人、2〜5人）</label>
+    <textarea id="names" rows="5" placeholder="例&#10;プレイヤーA&#10;プレイヤーB"></textarea>
+    <button>ゲーム開始</button>
+  </form>
+
+  <section id="game" hidden>
+    <header>
+      第 <span id="round"></span> ラウンド<br>
+      場の得点 <strong id="points"></strong>
+    </header>
+    <div id="players"></div>
+    <nav aria-label="ゲーム進行">
+      <button id="advance"></button>
+      <button id="undo">直前の取り消し</button>
+      <button id="reset">最初から</button>
+    </nav>
+  </section>
+  <p id="status" role="status"></p>
 </main>
+
 <script>
-const storageKey = 'billiards.foul-pocket.v1';
-const pockets = document.querySelectorAll('.pocket');
-const currentLabel = document.getElementById('current');
-const nextLabel = document.getElementById('next');
-const storageNotice = document.getElementById('storage');
-let current = 5;
+const key = 'billiards-score-prototype-v1';
+const $ = id => document.getElementById(id);
+const fresh = () => ({r: 1, ended: false, players: []});
+let s = fresh();
+let previous = null;
 
 try {
-  const saved = Number(localStorage.getItem(storageKey));
-  if (Number.isInteger(saved) && saved >= 1 && saved <= 6) current = saved;
-} catch {
-  storageNotice.hidden = false;
+  const saved = JSON.parse(localStorage.getItem(key));
+  if (saved?.players && saved.r >= 1 && saved.r <= 16) s = saved;
+} catch {}
+
+const points = () => 110 - s.r * 10;
+const goal = player => player.win ? 2 : 3;
+
+function save() {
+  try {
+    localStorage.setItem(key, JSON.stringify(s));
+  } catch {
+    $('status').textContent = 'このブラウザでは自動保存できません。';
+  }
+  render();
 }
 
-function wrap(number) {
-  return (number + 5) % 6 + 1;
+function change(action) {
+  previous = JSON.stringify(s);
+  action();
+  save();
+}
+
+function score(player) {
+  if (player.out !== null) {
+    const base = 110 - player.out * 10;
+    const bonus = player.win && player.out < 11 ? 20 : 0;
+    return base + bonus;
+  }
+  return s.ended ? -50 : null;
+}
+
+function updateOut(player) {
+  player.out = player.balls >= goal(player) ? (player.out ?? s.r) : null;
 }
 
 function render() {
-  const next = wrap(current + 1);
-  currentLabel.textContent = current;
-  nextLabel.textContent = '次は ' + next;
-  for (const pocket of pockets) {
-    const number = Number(pocket.textContent);
-    pocket.classList.toggle('current', number === current);
-    pocket.classList.toggle('next', number === next);
+  $('round').textContent = s.r;
+  $('points').textContent = points();
+  $('start').hidden = s.players.length > 0;
+  $('game').hidden = s.players.length === 0;
+  $('undo').disabled = previous === null;
+  $('advance').disabled = s.ended;
+
+  const allOut = s.players.every(player => player.out !== null);
+  $('advance').textContent = s.ended ? 'ゲーム終了' :
+    allOut || s.r === 16 ? 'ゲームを確定' : '次のラウンド';
+
+  $('players').replaceChildren();
+  for (const player of s.players) {
+    const card = document.createElement('article');
+    card.innerHTML = '<h2></h2><p class="balls"></p><div class="actions"></div><p class="score"></p>';
+    card.querySelector('h2').textContent = player.name;
+
+    const expired = player.win && (player.out ?? s.r) >= 11;
+    const undecided = !player.win && player.out === null && s.r === 1 && !player.edited;
+    const mark = undecided ? '— 判定前' :
+      expired ? '● 資格切れ' : player.win ? '○ 勝ち' : '● 負け';
+
+    const progress = s.ended ? '未抜けで終了' : 'あと' + (goal(player) - player.balls) + '個';
+    card.querySelector('.balls').textContent = player.out !== null
+      ? player.balls + '個 ｜ 第' + player.out + 'ラウンドで抜け'
+      : player.balls + '個 ｜ ' + progress;
+
+    const total = score(player);
+    const penalty = player.fouls * 10;
+    const penaltyLabel = penalty ? '−' + penalty : '0';
+    card.querySelector('.score').textContent =
+      '得点 ' + (total ?? '—') + ' ｜ ファール ' + player.fouls +
+      '回（' + penaltyLabel + '点） ｜ 差引 ' + (total === null ? '—' : total - penalty);
+
+    const actions = card.querySelector('.actions');
+    function button(label, action, disabled) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.disabled = disabled;
+      b.onclick = () => change(action);
+      actions.append(b);
+    }
+
+    button(mark, () => {
+      player.win = !player.win;
+      player.edited = true;
+      updateOut(player);
+    }, s.ended);
+
+    button('球＋1', () => {
+      player.balls++;
+      if (s.r === 1 && !player.edited) player.win = true;
+      updateOut(player);
+    }, s.ended || player.out !== null);
+
+    button('ファール＋1', () => player.fouls++, s.ended);
+    $('players').append(card);
   }
 }
 
-function move(step) {
-  current = wrap(current + step);
-  render();
-  try {
-    localStorage.setItem(storageKey, String(current));
-  } catch {
-    storageNotice.hidden = false;
+$('start').onsubmit = event => {
+  event.preventDefault();
+  const names = $('names').value.split('\n').map(name => name.trim()).filter(Boolean);
+  if (names.length < 2 || names.length > 5) {
+    $('status').textContent = '名前を1行ずつ、2〜5人分入力してください。';
+    return;
   }
-}
+  $('status').textContent = '';
+  change(() => {
+    s.players = names.map(name => ({
+      name, balls: 0, win: false, edited: false, out: null, fouls: 0
+    }));
+  });
+};
 
-document.getElementById('back').addEventListener('click', () => move(-1));
-document.getElementById('forward').addEventListener('click', () => move(1));
+$('advance').onclick = () => change(() => {
+  if (s.r === 16 || s.players.every(player => player.out !== null)) s.ended = true;
+  else s.r++;
+});
+
+$('undo').onclick = () => {
+  if (previous === null) return;
+  s = JSON.parse(previous);
+  previous = null;
+  save();
+};
+
+$('reset').onclick = () => {
+  if (confirm('今の記録を消して、最初から始めますか？')) {
+    s = fresh();
+    previous = null;
+    save();
+  }
+};
+
 render();
 </script>
 </body>
