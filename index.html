@@ -519,6 +519,287 @@ document.querySelectorAll('[data-screen]').forEach(button=>{
 });
 go(match()?'game':'setup');
 </script>
+  <style>
+.results-scroll { overflow:auto; max-height:76vh; }
+.results-table { table-layout:fixed; min-width:660px; }
+.results-table th:first-child { width:110px; }
+.results-table th,.results-table td { padding:7px 4px; }
+.results-table .name { font-size:clamp(16px,2vw,26px); }
+.results-table .result-value {
+  display:flex; align-items:baseline; justify-content:center; gap:.4em;
+  font-size:clamp(21px,3vw,36px); font-weight:800;
+}
+.results-table small { font-size:13px; }
+.results-table .negative { color:#b51829; }
+.results-table .unused { background:#bcbcbc; color:#3e3e3e; }
+.results-table .final-game th { background:#ffdf69; }
+.results-actions { justify-content:space-between; }
+.previous-copy { min-width:44px; border-radius:50%; font-size:23px; }
+#score-correction {
+  width:min(92vw,540px); max-height:90vh; overflow:auto; padding:20px;
+  border:2px solid #36577d; border-radius:14px; color:#171717;
+}
+#score-correction::backdrop { background:#0009; }
+#score-correction label { display:block; margin:10px 0; }
+#score-correction select { font:inherit; min-height:40px; max-width:100%; }
+</style>
+
+<script>
+{
+  const renderMain = renderGame;
+  const renderPlayers = renderSetup;
+  const navigate = go;
+
+  function element(tag, text, css) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (css) node.className = css;
+    return node;
+  }
+
+  function button(text, css, action) {
+    const node = element('button',text,css);
+    node.type = 'button';
+    node.onclick = action;
+    return node;
+  }
+
+  const results = element('section');
+  results.id = 'results-screen';
+  results.hidden = true;
+  const resultsScroll = element('div',undefined,'results-scroll');
+  const resultsActions = element('nav',undefined,'results-actions');
+  const finishResults = button('試合終了','red',finishMatch);
+  resultsActions.append(button('メイン画面へ','blue',()=>go('game')),finishResults);
+  results.append(element('h1','スコアボード'),resultsScroll,resultsActions);
+  $('game').after(results);
+  const openResults = button('スコアボード','blue',()=>go('results'));
+  $('game').querySelector('nav').prepend(openResults);
+
+  function hasWon(player) {
+    return Boolean(player.result?.round != null && win(player) && player.result.base > 0);
+  }
+
+  function summaryFor(m,index) {
+    let fouls=0, penalty=0, score=0, wins=0, streak=0, longest=0;
+    for (const g of m.games) {
+      const p=g.players[index];
+      fouls += p.fouls;
+      penalty += p.fouls*g.rule.foul;
+      if (p.result) score += p.result.base+p.result.bonus;
+      if (hasWon(p)) {
+        wins++;
+        streak++;
+        longest=Math.max(longest,streak);
+      } else {
+        streak=0;
+      }
+    }
+    return {fouls,penalty,total:score+penalty,wins,longest};
+  }
+
+  function renderResults() {
+    const m=match();
+    if (!m) return;
+    finishResults.disabled=m.ended;
+    const table=element('table',undefined,'results-table');
+    const head=table.createTHead().insertRow();
+    head.append(element('th','ゲーム'));
+    const slots=Array.from({length:5},(_,i)=>i);
+    for (const i of slots) {
+      const cell=element('th',m.names[i] || '—','name');
+      cell.scope='col';
+      head.append(cell);
+    }
+
+    const body=table.createTBody();
+    for (let i=0;i<12;i++) {
+      const row=body.insertRow();
+      const g=m.games[i];
+      const special=g?.special ?? (state.rules.special && i===m.total-1);
+      if (special) row.className='final-game';
+      const label=element('th','GAME '+(i+1)+(special?'・最終':''));
+      label.scope='row';
+      if (i>=m.total) label.className='unused';
+      row.append(label);
+      for (const j of slots) {
+        const cell=row.insertCell();
+        if (i>=m.total || !m.names[j]) {
+          cell.className='unused';
+          continue;
+        }
+        const p=g?.players[j];
+        const r=p?.result;
+        if (!r) { cell.textContent='—'; continue; }
+        const qualified=win(p);
+        const expired=qualified && points(g.rule,r.round ?? g.round)<=0;
+        const mark=element('span',expired?'⊗':qualified?'○':'●');
+        mark.setAttribute('aria-label',expired?'資格切れ':qualified?'勝ち判定':'負け判定');
+        const value=r.base+r.bonus;
+        const line=element('div',undefined,'result-value');
+        line.append(mark,element('strong',String(value),value<0?'negative':''));
+        cell.append(line,element('small',r.round==null?'未抜け':'第'+r.round+'ラウンド'));
+      }
+    }
+
+    const foot=table.createTFoot();
+    const stats=slots.map(i=>m.names[i]?summaryFor(m,i):null);
+    for (const [label,format] of [
+      ['ファール',s=>s.fouls+'回 ／ '+s.penalty+'点'],
+      ['試合の得点',s=>s.total+'点'],
+      ['勝利数',s=>s.wins+'勝（最大'+s.longest+'連勝）']
+    ]) {
+      const row=foot.insertRow();
+      const title=element('th',label);
+      title.scope='row';
+      row.append(title);
+      for (const stat of stats) {
+        const cell=row.insertCell();
+        if (stat) cell.append(element('strong',format(stat)));
+        else cell.className='unused';
+      }
+    }
+    resultsScroll.replaceChildren(table);
+  }
+
+  go=function (screen) {
+    results.hidden=screen!=='results';
+    if (screen!=='results') { navigate(screen); return; }
+    if (!match()) { results.hidden=true; navigate('game'); return; }
+    for (const id of ['setup','game','settings']) $(id).hidden=true;
+    renderResults();
+  };
+
+  function finishMatch() {
+    if (!active() || !confirm('現在のゲームを確定し、試合を終了しますか？')) return;
+    change(()=>{
+      if (!game().closed) closeGame(game());
+      match().ended=true;
+      state.previousNames=[...match().names];
+      state.names=Array(5).fill('');
+    });
+    go('setup');
+  }
+  $('finish').onclick=finishMatch;
+
+  renderSetup=function () {
+    renderPlayers();
+    const table=$('entries').closest('table');
+    const header=table.tHead.rows[0];
+    if (header.cells.length===3) {
+      const copyHeader=element('th','転記');
+      copyHeader.scope='col';
+      header.insertBefore(copyHeader,header.cells[2]);
+    }
+
+    const names=state.previousNames ?? (match()?.ended ? match().names : []);
+    Array.from($('entries').rows).forEach((row,i)=>{
+      const input=row.cells[1].querySelector('input');
+      const name=names[i];
+      row.cells[2].textContent=name || '—';
+      const copy=button('←','blue previous-copy',()=>{
+        input.value=Array.from(name).slice(0,10).join('');
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+      });
+      copy.disabled=!name || input.disabled;
+      copy.setAttribute('aria-label',name?name+'を今回の欄に転記':'転記する名前なし');
+      row.insertCell(2).append(copy);
+    });
+  };
+
+  const dialog=element('dialog');
+  dialog.id='score-correction';
+  dialog.setAttribute('aria-labelledby','score-correction-title');
+  $('game').append(dialog);
+
+  function openCorrection(index,playerIndex=0,selectedRound) {
+    const g=match().games[index];
+    if (!g?.closed || !active()) return;
+
+    const title=element('h2','第'+(index+1)+'ゲームの訂正');
+    title.id='score-correction-title';
+    const playerSelect=element('select');
+    match().names.forEach((name,i)=>{
+      const option=element('option',name);
+      option.value=i;
+      playerSelect.append(option);
+    });
+    playerSelect.value=playerIndex;
+    const p=g.players[playerIndex];
+
+    const roundSelect=element('select');
+    for (let r=1;r<=g.round;r++) {
+      const option=element('option','第'+r+'ラウンド');
+      option.value=r;
+      roundSelect.append(option);
+    }
+    roundSelect.value=selectedRound ?? p.result?.round ?? g.round;
+    const selection=()=>Number(roundSelect.value);
+    playerSelect.onchange=()=>openCorrection(index,Number(playerSelect.value));
+    roundSelect.onchange=()=>openCorrection(index,playerIndex,selection());
+
+    const round=selection();
+    const count=p.balls.filter(r=>r===round).length;
+    const status=element('p',
+      'このラウンド '+count+'球 ／ ゲーム合計 '+p.balls.length+'球 ／ '+
+      (p.result?.round==null?'未抜け':'第'+p.result.round+'ラウンドで抜け')+
+      ' ／ 得点 '+(p.result?p.result.base+p.result.bonus:'—')+' ／ ファール '+p.fouls+'回');
+
+    function apply(update) {
+      change(()=>{
+        update();
+        record(g,p);
+        if (!p.result) p.result={round:null,base:forced(g.rule,g.round),bonus:0};
+      });
+      openCorrection(index,playerIndex,round);
+    }
+    const add=button('球＋1','blue',()=>apply(()=>{
+      p.balls.push(round);
+      p.balls.sort((a,b)=>a-b);
+      g.remaining--;
+    }));
+    add.disabled=!g.remaining ||
+      p.balls.filter(saved=>saved<=round).length>=needed(p);
+    const remove=button('球−1','',()=>apply(()=>{
+      p.balls.splice(p.balls.lastIndexOf(round),1);
+      g.remaining=clamp(g.remaining+1,0,g.rule.balls);
+    }));
+    remove.disabled=!count;
+    const foulDown=button('ファール−1','',()=>apply(()=>p.fouls--));
+    foulDown.disabled=!p.fouls;
+    const changeMark=button(win(p)?'○ 勝ち → ● 負け':'● 負け → ○ 勝ち','',
+      ()=>apply(()=>p.override=!win(p)));
+
+    const playerLabel=element('label','プレイヤー ');
+    playerLabel.append(playerSelect);
+    const roundLabel=element('label','訂正するラウンド ');
+    roundLabel.append(roundSelect);
+    const actions=element('div',undefined,'pair');
+    actions.append(remove,add,changeMark,foulDown,
+      button('ファール＋1','',()=>apply(()=>p.fouls++)));
+    const close=element('nav');
+    close.append(button('閉じる','blue',()=>dialog.close()));
+    dialog.replaceChildren(title,playerLabel,roundLabel,status,actions,close);
+    if (!dialog.open) dialog.showModal();
+  }
+
+  renderGame=function () {
+    renderMain();
+    openResults.disabled=!match();
+    if (!active()) return;
+    const row=$('board').querySelector('tr.active');
+    if (!row) return;
+    const index=row.rowIndex-1;
+    if (match().games[index]?.closed) {
+      $('progress').querySelector('.panel').append(
+        button('このゲームのスコアを訂正','blue',()=>openCorrection(index))
+      );
+    }
+  };
+
+  go(match() && !match().ended ? 'game' : 'setup');
+}
+</script>
 </body>
 <style>
 .game-number strong { display:block; font-size:24px; }
