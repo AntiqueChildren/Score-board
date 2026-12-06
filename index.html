@@ -5,48 +5,482 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ビリヤード得点管理</title>
 <style>
-* {box-sizing:border-box}
-[hidden] {display:none!important}
-body {margin:0;background:#090b0d;color:#f7f7f7;font:16px system-ui,sans-serif}
-main {max-width:1480px;margin:auto;padding:16px}
-h1 {font-size:24px;margin:0 0 12px}
-nav,.pair {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-nav {margin:12px 0}
-button,input {font:inherit}
-button {min-height:44px;padding:7px 11px;border:1px solid #243a59;border-radius:9px;cursor:pointer;font-weight:bold;touch-action:manipulation}
-button:disabled {opacity:.45;cursor:default}
-.blue {background:#3765aa;color:white}
-.green {background:#087f42;color:white}
-.red {background:#b72128;color:white}
-.orange {background:#a84a11;color:white}
-.yellow {background:#ffe449;color:#171717}
-.minus,.plus {width:44px;padding:0;border-radius:50%;background:white;font-size:25px}
-.minus {color:#bf1726}.plus {color:#235bb3}
-table {border-collapse:collapse;width:100%;color:#171717;background:#fff1cf;font-variant-numeric:tabular-nums}
-th,td {border:1px solid #75808a;padding:6px;text-align:center}
-th {background:#dceaf4}.name {background:#f8dfce;overflow-wrap:anywhere}
-.setup th {background:#b9dc9e}
-input:not([type=checkbox]) {width:100%;min-width:0;min-height:38px;background:#fffed1;border:1px solid #777;padding:4px}
-.layout {display:grid;grid-template-columns:235px minmax(0,1fr);gap:12px}
-.settings {display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.scroll {overflow:auto}
-.board {min-width:660px}
-.panel,.draw {background:#f7f7f7;color:#171717;padding:10px;border:2px solid #354968;margin-bottom:8px}
-.big {font-size:46px}.active th,.active td {box-shadow:inset 0 -3px #df9011}
-.special th,.bonus {background:#ffe061}.mark {background:transparent;border:0;font-size:23px}
-tr .pair {justify-content:center;gap:4px}
-small {display:block}.draw ol {display:flex;flex-wrap:wrap;gap:10px 26px}
-.pockets {position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:36px 0;background:#91cb52;border:5px solid #35533b;border-radius:10px;padding:6px;margin:8px 0}
-.hole {z-index:1;justify-self:center;background:#304642;color:white;border-radius:50%;width:29px;height:29px;display:grid;place-items:center;font-weight:bold}
-.hole:first-child,.hole:nth-child(4) {justify-self:start}
-.hole:nth-child(3),.hole:nth-child(6) {justify-self:end}
-.now {background:#ffec27;color:#171717;outline:3px double #243a2d;outline-offset:2px}
-.next {background:#ff9f31;color:#171717}
-.cue {position:absolute;left:calc(75% - 10.25px);top:50%;transform:translate(-50%,-50%);width:12px;height:12px;border:1px solid #223629;border-radius:50%;background:#fff}
-.cue:before {content:"";position:absolute;right:15px;top:-1px;width:24px;height:12px;background:#ffb600;clip-path:polygon(0 50%,40% 0,40% 27%,100% 27%,100% 73%,40% 73%,40% 100%);animation:warm 2.6s ease-in-out infinite alternate}
-@keyframes warm {to {background:#ffcf27}}
-@media(prefers-reduced-motion:reduce) {.cue:before {animation:none}}
-@media(max-width:850px) {.layout,.settings {grid-template-columns:1fr}}
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+body { margin:0;background:#090c10;color:#fff;font:16px system-ui,sans-serif }
+main { max-width:1500px;margin:auto;padding:14px }
+h1,h2,p { margin:0 0 10px }
+h1 { font-size:24px }
+nav,.line,.panel-head { display:flex;gap:8px;align-items:center;flex-wrap:wrap }
+nav { margin:8px 0 12px }
+.panel-head { justify-content:space-between }
+button,input,select { font:inherit }
+button { min-height:44px;padding:6px 10px;border:1px solid #31496c;border-radius:9px;background:#eef2f6;color:#151b22;font-weight:700;cursor:pointer;touch-action:manipulation }
+button:disabled { opacity:.45;cursor:default }
+button:focus-visible,input:focus-visible,select:focus-visible { outline:3px solid #328bdf;outline-offset:2px }
+.blue { background:#3566a8;color:#fff }
+.green { background:#087b43;color:#fff }
+.red { background:#b4212d;color:#fff }
+.orange { background:#ad4b13;color:#fff }
+.yellow { background:#ffe34c;color:#181818 }
+.wait { background:#414850;color:#fff }
+.minus,.plus { width:44px;padding:0;border-radius:50%;background:#fff;font-size:24px }
+.minus { color:#b92130 }
+.plus { color:#255cab }
+.layout,.settings-layout { display:grid;gap:10px;align-items:start }
+.layout { grid-template-columns:254px minmax(0,1fr) }
+.settings-layout { grid-template-columns:minmax(255px,1fr) minmax(245px,1fr) }
+.panel,.draw,#scoreboard { background:#f7f7f7;color:#16191d;border:2px solid #344969;padding:9px;border-radius:8px }
+.panel { margin-bottom:7px }
+.game-title { font-size:22px }
+.game-title small { display:block;font-size:14px;font-weight:500 }
+.panel .line { margin-top:5px }
+.points { font-size:32px }
+.draw ol { display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 22px;margin:5px 0 2px;padding-left:26px;font-size:clamp(17px,2.1vw,27px);font-weight:700 }
+.draw li { overflow-wrap:anywhere }
+.scroll { overflow:auto }
+.history { max-height:40vh }
+.results-scroll { max-height:74vh }
+table { width:100%;border-collapse:collapse;color:#16191d;background:#fff0cd;font-variant-numeric:tabular-nums }
+th,td { border:1px solid #7b8793;padding:4px;text-align:center;overflow-wrap:anywhere }
+th { background:#dce9f4 }
+.names th { background:#f5ddcd }
+.setup th { background:#b8da96 }
+.board { table-layout:fixed;min-width:650px }
+.board th:first-child { width:82px }
+.board .line { justify-content:center;gap:3px }
+.active-row { outline:3px solid #c92233;outline-offset:-3px }
+.special th,.bonus { background:#ffe375 }
+.empty { background:#d2d7db }
+.mark { min-height:48px;min-width:48px;background:transparent;border:0;padding:0;font-size:30px;line-height:1 }
+.mark-static { font-size:24px }
+input:not([type=checkbox]),select { min-height:38px;padding:4px;border:1px solid #8894a0;border-radius:4px }
+input:not([type=checkbox]) { width:100%;min-width:0;background:#fffed3 }
+#rules-form label { display:inline-block;margin-bottom:6px }
+#rules-form table { margin:7px 0 }
+#rules-form table input { text-align:center }
+#game-count { margin-right:10px }
+.target { color:#8c301a;font-weight:700;margin-top:7px }
+.pockets { position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:26px 0;padding:7px;background:#92cf54;border:5px solid #36543d;border-radius:10px;margin:7px 0 }
+.hole { justify-self:center;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#304844;color:white;font-weight:bold;z-index:1 }
+.hole:nth-child(3n+1) { justify-self:start }
+.hole:nth-child(3n) { justify-self:end }
+.hole.now { color:#171717;background:#ffec27;outline:3px double #243a2d;outline-offset:2px }
+.hole.next { color:#171717;background:#ff9f31 }
+.cue { position:absolute;left:calc(75% - 11px);top:50%;width:13px;height:13px;transform:translate(-50%,-50%);border:1px solid #223629;border-radius:50%;background:#fff }
+.cue:before { content:"";position:absolute;right:16px;top:0;width:28px;height:12px;background:#ffb900;clip-path:polygon(0 50%,36% 0,36% 28%,100% 28%,100% 72%,36% 72%,36% 100%);animation:warm 2.6s ease-in-out infinite alternate }
+@keyframes warm { to { background:#ffcf27 } }
+@media(prefers-reduced-motion:reduce) { .cue:before { animation:none } }
+.result-value { display:block;font-size:clamp(22px,3.3vw,44px);line-height:1.1;font-weight:800 }
+.result-detail { display:block;font-size:13px }
+.negative { color:#b31e2c }
+#results-actions { justify-content:space-between;margin-bottom:0 }
+#notice { color:#ffdd75 }
+@media(max-width:850px) { .layout,.settings-layout { grid-template-columns:1fr } }
+
+:root { --navy:#12243a; --ivory:#fff2d5 }
+body { background:#090f19 }
+#game .layout { grid-template-columns:minmax(190px,225px) minmax(0,1fr) }
+#game .panel,#game .draw {
+  background:var(--navy); color:#fff; border-color:#354f6e
+}
+#game .points { color:#ffe08c; font-size:46px; line-height:1 }
+#game .board,#scoreboard .board {
+  min-width:0; width:100%; background:var(--ivory); color:#172437
+}
+#game .board th:first-child { width:72px }
+#game .board td,#game .board th { padding:3px }
+#game .board .line {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  justify-items:center
+}
+#game .board .line b,#game .board .line output { grid-column:1/-1 }
+#game .board .line .minus,#game .board .line .plus { width:min(100%,44px) }
+#game .board .line b { font-size:12px }
+#game td.mark-cell { padding:0 }
+#game .mark {
+  display:grid; place-content:center; width:100%; min-width:0;
+  min-height:48px; border-radius:0; background:#ffedb1; color:#172437
+}
+#game .mark:active { background:#ffd978 }
+#game .mark small { font-size:12px; line-height:1.2; margin:0 2px 3px }
+#game .pockets {
+  background:linear-gradient(145deg,#29734b,#19543a);
+  border-color:#473b2d; box-shadow:inset 0 0 0 1px #75a78e
+}
+#game .target { color:#ffd584 }
+#scoreboard { background:#111e31; color:#f6f5ef }
+#scoreboard .score-header {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:6px 14px; flex-wrap:wrap; margin-bottom:6px
+}
+#scoreboard .score-header h1,#scoreboard #results-actions { margin:0 }
+#scoreboard .score-date { color:#e4edf7; font-weight:700 }
+#scoreboard #result-status { margin:3px 0 7px; font-size:13px }
+#scoreboard .results-scroll { max-height:none; overflow:visible }
+#scoreboard .board th:first-child { width:12% }
+#scoreboard .board td,#scoreboard .board th { padding:3px 2px }
+#scoreboard .result-value {
+  display:inline; font-size:clamp(16px,2.6vh,28px); line-height:1.1
+}
+#scoreboard .mark-static { font-size:clamp(15px,2.4vh,25px) }
+#scoreboard .result-detail {
+  font-size:clamp(10px,1.45vh,13px); line-height:1.05
+}
+#scoreboard[data-dense] .board td,#scoreboard[data-dense] .board th {
+  padding-block:2px
+}
+@media(max-height:800px) and (orientation:landscape) {
+  main { padding:7px }
+  #scoreboard { padding:6px }
+  #scoreboard .board { font-size:12px }
+  #scoreboard .result-value,#scoreboard .mark-static {
+    font-size:clamp(14px,2.4vh,22px)
+  }
+  #scoreboard .result-detail { display:inline; margin-left:3px }
+}
+@media(max-width:850px) {
+  #game .layout { grid-template-columns:1fr }
+}
+@media(max-width:500px) {
+  #game .board th:first-child { width:52px }
+  #game .board .line button { grid-column:1/-1 }
+  #scoreboard .board { font-size:11px }
+}
+
+/* billiards-finish-v1 */
+#game .panel,#game .draw {
+  background:linear-gradient(150deg,#203652,#111e31 75%);
+  border:1px solid #48627d;
+  box-shadow:inset 0 1px #ffffff24,0 3px 8px #0004;
+}
+#game .points {
+  color:#ffe599;
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 2px #000a;
+}
+#game .pockets {
+  border:8px solid #463325;
+  border-radius:13px;
+  background:
+    repeating-linear-gradient(37deg,#fff1 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(125deg,#001b1322 0 1px,transparent 1px 5px),
+    radial-gradient(ellipse at 45% 35%,#347954,#184a37 85%);
+  box-shadow:inset 0 0 0 1px #9bc4a5,inset 0 0 12px #041c13,
+    0 0 0 2px #a37650,0 4px 7px #0008;
+}
+#game .hole {
+  background:radial-gradient(circle at 45% 65%,#253744,#081019 72%);
+  color:#fff;
+  box-shadow:inset 0 2px 4px #000d,0 1px 0 #adba9d;
+}
+#game .hole.now {
+  background:radial-gradient(circle at 40% 35%,#fff1a4,#ffdb4c 70%);
+  color:#242014;
+  outline:3px double #ffe69b;
+  outline-offset:2px;
+  box-shadow:inset 0 0 0 2px #99681a,0 0 0 6px #252a22;
+}
+#game .hole.next {
+  background:radial-gradient(circle at 40% 35%,#ffd191,#ec8d31 75%);
+  color:#241c17;
+  box-shadow:inset 0 0 0 2px #a95824;
+}
+#game .cue {
+  background:radial-gradient(circle at 34% 28%,#fff 25%,#dfe6e6 58%,#7f9494 100%);
+  box-shadow:1px 2px 3px #032116b3;
+}
+#game .minus,#game .plus {
+  background:linear-gradient(#fff,#dce5ef);
+  box-shadow:inset 0 1px #fff,0 2px 0 #879aaf;
+}
+#game .minus:active:not(:disabled),#game .plus:active:not(:disabled) {
+  transform:translateY(1px);
+  box-shadow:inset 0 2px 4px #546a8066;
+}
+#game .mark { box-shadow:inset 0 0 0 1px #c4a974 }
+#game .mark:active {
+  background:#ffd975;
+  box-shadow:inset 0 2px 4px #79571955;
+}
+#scoreboard {
+  border:1px solid #6e7890;
+  box-shadow:inset 0 0 0 1px #cda76a55;
+}
+#scoreboard .score-header {
+  padding:4px 7px;
+  background:linear-gradient(125deg,#263b56,#111f34);
+  border-bottom:1px solid #b99560;
+}
+#scoreboard .board { background:#fff3d9 }
+#scoreboard .result-value { font-variant-numeric:tabular-nums }
+
+
+/* billiards-walnut-v1 */
+:root {
+  --brass:#d0a05a;
+  --ink:#2e2018;
+  --wood:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%2288%22%3E%0A%20%20%20%20%3Cfilter%20id%3D%22g%22%3E%0A%20%20%20%20%20%20%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.018%200.24%22%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20numOctaves%3D%223%22%20seed%3D%2212%22%20stitchTiles%3D%22stitch%22%2F%3E%0A%20%20%20%20%3C%2Ffilter%3E%0A%20%20%20%20%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url(%23g)%22%20opacity%3D%22.28%22%2F%3E%0A%20%20%3C%2Fsvg%3E");
+  --felt:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%2288%22%3E%0A%20%20%20%20%3Cfilter%20id%3D%22g%22%3E%0A%20%20%20%20%20%20%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.68%200.72%22%0A%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20numOctaves%3D%223%22%20seed%3D%224%22%20stitchTiles%3D%22stitch%22%2F%3E%0A%20%20%20%20%3C%2Ffilter%3E%0A%20%20%20%20%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url(%23g)%22%20opacity%3D%22.28%22%2F%3E%0A%20%20%3C%2Fsvg%3E");
+}
+body { background:radial-gradient(ellipse at top,#39261c,#130e0b 76%) }
+#game .panel,#game .draw,#scoreboard {
+  background:var(--wood),linear-gradient(160deg,#653d28,#2a1712 72%);
+  background-blend-mode:soft-light,normal;
+  color:#fff1d7;
+  border:1px solid var(--brass);
+  box-shadow:inset 0 0 0 2px #190e09,0 3px 8px #0008;
+}
+#game .game-title,#game .points {
+  font-family:Georgia,"Yu Mincho",serif;
+}
+#game .points { color:#ffe3a8; text-shadow:0 2px #1e1009 }
+#game .pockets {
+  background:var(--felt),radial-gradient(ellipse at 42% 32%,#437c50,#174b32 85%);
+  background-blend-mode:soft-light,normal;
+  border-color:#6d3e24;
+  box-shadow:inset 0 0 0 1px #9bba83,inset 0 0 10px #0c2a19,
+             0 0 0 2px #c69a57,0 4px 7px #0009;
+}
+#game .hole.now { outline-color:#ffe1a1 }
+#game .board,#scoreboard .board { background:#fbefda; color:var(--ink) }
+#game .board th,#scoreboard .board th { background:#efdec4; color:var(--ink) }
+#game .board .name,#scoreboard .board .name { background:#e8ca9c }
+#game .board td,#game .board th,#scoreboard .board td,#scoreboard .board th {
+  border-color:#a99478;
+}
+#game .board .active-row { outline-color:#ad5b2d }
+#game .board .special th,#scoreboard .board .special th { background:#e4b96e }
+#game .mark { background:#f3dbac; box-shadow:none }
+#game .mark:active { background:#edc477 }
+#game .minus,#game .plus {
+  background:linear-gradient(#fff9ed,#e9d4b1);
+  border-color:#9a7447;
+  box-shadow:0 2px #715132;
+}
+#game .plus { color:#205941 }
+#game .minus:active:not(:disabled),#game .plus:active:not(:disabled) {
+  box-shadow:inset 0 2px 4px #68422566;
+  transform:translateY(1px);
+}
+#game .blue,#scoreboard .blue {
+  background:#22513c; color:#fff5df; border-color:#a68957;
+}
+#game .green { background:#3a5d49 }
+#game .yellow {
+  background:linear-gradient(#f9dda1,#dba959);
+  border-color:#9a6c38;
+}
+#scoreboard .score-header { background:#372219; border-color:var(--brass) }
+#scoreboard .score-date { color:#f6dfb9 }
+#game .negative,#scoreboard .negative { color:#9c2932 }
+
+
+/* billiards-layout-v1 */
+#game .main-sticky {
+  position:sticky;
+  top:0;
+  z-index:5;
+  background:#241710;
+  padding:4px 0 6px;
+  margin-bottom:8px;
+}
+#game .main-sticky #main-actions { margin:0 0 6px }
+#game .progress-plaques {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  max-width:640px;
+  margin:0 auto 6px;
+}
+#game .progress-plaques strong {
+  display:block;
+  padding:3px 8px;
+  text-align:center;
+  color:#2e1c0d;
+  background:linear-gradient(115deg,#b47e32,#f6dda1 45%,#d5a24e 77%,#f4d090);
+  border:2px solid #ebc179;
+  border-radius:9px;
+  box-shadow:inset 0 0 0 1px #865f32,0 2px 3px #0008;
+  font-family:Georgia,"Yu Mincho",serif;
+  font-size:clamp(21px,3.3vw,40px);
+  line-height:1.2;
+  font-variant-numeric:tabular-nums;
+}
+#game .main-sticky .draw { margin:0; padding:5px 9px }
+#game .main-sticky .draw ol {
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:4px 18px;
+  margin:1px 0;
+  font-size:clamp(15px,2.1vw,26px);
+}
+#game .main-sticky .draw ol:empty { display:none }
+#game .remaining-panel output {
+  color:#ffe3a8;
+  font-size:clamp(21px,2.5vw,30px);
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+}
+#setup #date,#scoreboard .score-date {
+  font-size:clamp(17px,2.2vw,26px);
+  line-height:1.2;
+  font-weight:700;
+  color:#f6dfb9;
+}
+@media (max-width:600px) {
+  #game .main-sticky .draw ol {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media (orientation:portrait), (max-height:480px) {
+  #game .main-sticky { position:relative }
+}
+
+
+/* billiards-compact-v1 */
+#game .main-sticky {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:5px 10px;
+  margin-bottom:5px;
+  padding:4px 0 5px;
+}
+#game .main-sticky #main-actions { margin:0; gap:6px }
+#game .main-sticky #main-actions button { height:44px }
+#game .progress-plaques {
+  flex:0 1 auto;
+  margin:0;
+  max-width:none;
+  gap:6px;
+  grid-template-columns:repeat(2,minmax(max-content,1fr));
+}
+#game .progress-plaques strong {
+  display:grid;
+  place-items:center;
+  height:44px;
+  padding:0 11px;
+  font-size:clamp(20px,2.35vw,32px);
+  line-height:1;
+  white-space:nowrap;
+}
+#game .layout { gap:7px }
+#game #progress .panel:first-child { margin-top:0 }
+#game .player-column { min-width:0 }
+#game .player-column .draw {
+  position:sticky;
+  top:var(--toolbar-height,0px);
+  z-index:4;
+  margin:0 0 6px;
+  padding:4px 8px;
+  background-color:#2a1712;
+}
+#game .player-column .draw .panel-head { flex-wrap:nowrap; gap:6px }
+#game .player-column .draw ol {
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:2px 14px;
+  margin:1px 0 0;
+  padding-left:23px;
+  font-size:clamp(15px,1.85vw,24px);
+  line-height:1.25;
+}
+#game .player-column .draw ol:empty { display:none }
+
+:where(nav,form,#progress,.draw) button:not(.plus):not(.minus):not(.mark) {
+  border-radius:9px;
+  box-shadow:inset 0 1px 0 #ffffff54,inset 0 -3px 0 #0004,0 2px 3px #0006;
+  text-shadow:0 1px 1px #0004;
+}
+:where(nav,form,#progress,.draw) button:not(.plus):not(.minus):not(.mark):active:not(:disabled) {
+  transform:translateY(1px);
+  box-shadow:inset 0 2px 4px #0005,0 1px 1px #0005;
+}
+@media (max-width:600px) {
+  #game .player-column .draw ol { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #game .progress-plaques { flex-basis:100% }
+}
+@media (orientation:portrait), (max-height:480px) {
+  #game .player-column .draw { top:0 }
+}
+
+
+/* billiards-tables-v1 */
+#setup table, #settings table, #game .board, #scoreboard .board {
+  border:2px solid #a77e47;
+  box-shadow:0 3px 8px #130b07a0;
+  color:#302218;
+}
+#setup table th, #settings table th,
+#game .board th, #scoreboard .board th {
+  background:linear-gradient(#f6e5c6,#e5c99c);
+  color:#302218;
+  box-shadow:inset 0 1px #fff9;
+}
+#setup table td, #settings table td,
+#game .board td, #scoreboard .board td {
+  border-color:#b9a280;
+  background:linear-gradient(#fff8e7,#f8ebd1);
+}
+#setup table tbody tr:nth-child(even) td,
+#settings table tbody tr:nth-child(even) td,
+#game .board tbody tr:nth-child(even) td,
+#scoreboard .board tbody tr:nth-child(even) td {
+  background:linear-gradient(#f8edd9,#f2e2c6);
+}
+#game .board th.name, #scoreboard .board th.name {
+  background:linear-gradient(#f2dcb4,#dfbd84);
+}
+#game .board .special th, #scoreboard .board .special th {
+  background:linear-gradient(#f6dfa7,#dcb36a);
+}
+#game .board td.empty, #scoreboard .board td.empty,
+#game .board th.empty, #scoreboard .board th.empty {
+  background:linear-gradient(#d9d8d3,#c6c2bb);
+}
+#game .board td.mark-cell { background:#f3dbac }
+#game .board .mark {
+  background:linear-gradient(#fae6bd,#efd1a0);
+  box-shadow:inset 0 1px #fff9;
+}
+#game .board .mark:active { background:#edc477 }
+#game .history th .game-tag { display:block; white-space:nowrap }
+#game .history th .final-tag { line-height:1.15 }
+#scoreboard .board tfoot td {
+  background:linear-gradient(#fff5df,#eed9b2);
+}
+#settings .settings-layout { gap:8px }
+#settings #rules-status { margin:4px 0 }
+#settings #rules-status:empty { display:none }
+#settings #rule-preview { max-height:56vh; max-height:56svh; overflow:auto }
+#settings .settings-actions { margin:5px 0 0; gap:5px }
+
+#game .main-sticky { justify-content:flex-start }
+#game .progress-plaques { margin:0 }
+#game .toolbar-actions {
+  display:flex; align-items:center; gap:6px;
+  margin-left:auto; flex-wrap:wrap;
+}
+#game .toolbar-actions button {
+  height:44px;
+  box-shadow:inset 0 1px #fff6,inset 0 -3px #0004,0 2px 3px #0006;
+}
+#game .toolbar-actions .undo-action { background:#355f9b; color:#fff }
+#game .player-column .draw { padding:3px 8px }
+#game .player-column .draw .panel-head { display:none }
+#game .player-column .draw ol { margin:0; line-height:1.15 }
+#game .player-column .draw ol small { display:inline; margin-left:.3em }
+#game .player-column .draw:has(ol:empty) { display:none }
+
+@media (min-width:1000px) {
+  #game .main-sticky #main-actions { gap:4px }
+  #game .main-sticky #main-actions button,
+  #game .toolbar-actions button { padding-inline:7px; font-size:14px }
+  #game .progress-plaques strong {
+    padding-inline:8px; font-size:clamp(20px,2vw,29px);
+  }
+}
+
 </style>
 </head>
 <body>
@@ -56,345 +490,576 @@ small {display:block}.draw ol {display:flex;flex-wrap:wrap;gap:10px 26px}
 <section id="setup">
   <h1>プレイヤー設定</h1>
   <table class="setup">
-    <thead><tr><th>枠</th><th>プレイヤー名</th><th>前回の参加者</th></tr></thead>
+    <thead><tr><th>枠</th><th>プレイヤー名</th><th>転記</th><th>前回の参加者</th></tr></thead>
     <tbody id="entries"></tbody>
   </table>
-  <p id="summary"></p>
+  <p id="setup-info"></p>
   <p id="date"></p>
   <nav>
-    <button class="green" data-screen="settings">ゲーム設定画面</button>
+    <button class="green" data-go="settings">ゲーム設定画面</button>
     <button class="orange" id="start">試合開始</button>
   </nav>
 </section>
 
 <section id="game" hidden>
-  <nav>
-    <button class="blue" data-screen="setup">プレイヤー設定画面</button>
-    <button class="green" data-screen="settings">ゲーム設定画面</button>
-    <button class="red" id="finish">試合終了</button>
-    <button id="undo">直前の取り消し</button>
+  <nav id="main-actions">
+    <button class="blue" data-go="setup">プレイヤー設定画面</button>
+    <button class="green" data-go="settings">ゲーム設定画面</button>
+    <button class="blue" data-act="scoreboard">スコアボード</button>
+    <button class="red" data-act="review-finish">試合終了</button>
   </nav>
   <div class="layout">
     <aside id="progress"></aside>
-    <div class="scroll" id="board"></div>
+    <div id="board"></div>
   </div>
   <div class="draw">
-    <strong>打順</strong>
+    <div class="panel-head"><strong>打順</strong><button class="blue" data-act="draw">再抽選</button></div>
     <ol id="order"></ol>
-    <button class="blue" id="draw">再抽選</button>
   </div>
 </section>
 
 <section id="settings" hidden>
   <h1>ゲーム設定</h1>
-  <div class="settings">
-    <form id="rules">
-      <p><label>ゲーム数 <input id="count" type="number" min="1" max="12" required></label></p>
-      <p><label><input id="special" type="checkbox"> 最終ゲームの特別ルールを使う</label></p>
-      <div id="ruleFields"></div>
-      <p id="ruleStatus" role="status"></p>
-      <button class="green">設定を保存</button>
+  <div class="settings-layout">
+    <form id="rules-form">
+      <label>ゲーム数 <select id="game-count"></select></label>
+      <label><input id="special" type="checkbox"> 最終ゲームの特別ルール</label>
+      <div id="rule-fields"></div>
+      <p id="rules-status" role="status"></p>
+      <button class="green" type="submit">設定を保存</button>
     </form>
-    <div class="scroll" id="preview"></div>
+    <div id="rule-preview" class="scroll"></div>
   </div>
   <nav>
-    <button class="orange" data-screen="game">メイン画面</button>
-    <button class="blue" data-screen="setup">プレイヤー設定画面</button>
+    <button class="orange" data-go="game">メイン画面</button>
+    <button class="blue" data-go="setup">プレイヤー設定画面</button>
   </nav>
 </section>
-</main>
 
+<section id="scoreboard" hidden>
+  <div class="score-header">
+    <div><h1>スコアボード</h1><div class="score-date" id="score-date"></div></div>
+    <nav id="results-actions">
+      <button class="blue" data-go="game">メイン画面へ</button>
+      <button class="red" data-act="finish">試合終了</button>
+    </nav>
+  </div>
+  <p id="result-status"></p>
+  <div id="results" class="results-scroll"></div>
+</section>
+</main>
 <script>
+'use strict';
+
 const $ = id => document.getElementById(id);
-const clone = value => JSON.parse(JSON.stringify(value));
 const key = 'billiards-match-v1';
+const copy = value => JSON.parse(JSON.stringify(value));
+const blankNames = () => Array(5).fill('');
 const normal = {
-  start:100, balls:15, limit:null, step:10, after:1, every:1,
-  bonus:20, floor:-50, foul:-10, penalty:0
+  start:100, balls:15, limit:null, step:10, after:1,
+  every:1, bonus:20, floor:-50, foul:-10, penalty:0
 };
 const defaults = {
   count:8, special:true,
   modes:[normal,{...normal,start:200,bonus:50,floor:0}]
 };
-
-let state = {rules:defaults,names:Array(5).fill(''),match:null,pocket:5};
+let state = {rules:copy(defaults),names:blankNames(),previousNames:[],match:null,pocket:1};
 try {
   const saved = JSON.parse(localStorage.getItem(key));
-  if (saved?.rules && saved.names?.length === 5) state = saved;
+  if (saved?.rules && saved.names?.length === 5) {
+    state = {...state,...saved};
+    if (!saved.previousNames && saved.match?.ended) {
+      state.previousNames = [...saved.match.names];
+    }
+  }
 } catch {}
 
+let screen = 'setup';
+let viewing = null;
+let editingRound = null;
+let reviewFinish = false;
 let undo = null;
 let draft;
+
 const match = () => state.match;
-const game = () => match().games[match().index];
 const active = () => Boolean(match() && !match().ended);
+const liveGame = () => match().games[match().index];
 const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
+const qualified = player => player.override ?? player.balls.includes(1);
+const requiredBalls = player => qualified(player) ? 2 : 3;
+
+function element(tag,text,css) {
+  const item = document.createElement(tag);
+  if (text !== undefined) item.textContent = text;
+  if (css) item.className = css;
+  return item;
+}
+
+function button(text,css,action,disabled=false) {
+  const item = element('button',text,css);
+  item.type = 'button';
+  item.disabled = disabled;
+  item.onclick = action;
+  return item;
+}
 
 function save() {
   try {
     localStorage.setItem(key,JSON.stringify(state));
   } catch {
     $('notice').hidden = false;
-    $('notice').textContent = 'このブラウザでは変更を自動保存できません。';
+    $('notice').textContent = 'このブラウザでは自動保存できません。';
   }
 }
 
-function change(action) {
-  undo = clone(state);
+function update(action) {
+  undo = copy(state);
   action();
   save();
-  renderGame();
+  renderMain();
 }
 
-function go(screen) {
-  if (screen === 'game' && !match()) return;
-  for (const id of ['setup','game','settings']) $(id).hidden = id !== screen;
-  if (screen === 'setup') renderSetup();
-  if (screen === 'game') renderGame();
-  if (screen === 'settings') renderSettings();
+function go(target) {
+  screen = target;
+  for (const id of ['setup','game','settings','scoreboard']) $(id).hidden = id !== target;
+  if (target==='setup') renderSetup();
+  if (target==='game') renderMain();
+  if (target==='settings') renderSettings();
+  if (target==='scoreboard') renderResults();
 }
 
 function raw(rule,round) {
-  const drops = round > rule.after ? 1 + Math.floor((round-rule.after-1)/rule.every) : 0;
-  return rule.start - drops*rule.step;
+  const drops = round>rule.after ? 1+Math.floor((round-rule.after-1)/rule.every) : 0;
+  return rule.start-drops*rule.step;
 }
 function points(rule,round) {
-  return rule.floor === null ? raw(rule,round) : Math.max(rule.floor,raw(rule,round));
+  return rule.floor===null ? raw(rule,round) : Math.max(rule.floor,raw(rule,round));
 }
 function last(rule,round) {
-  return (rule.limit !== null && round >= rule.limit) ||
-    (rule.floor !== null && raw(rule,round) <= rule.floor);
+  return (rule.limit!==null && round>=rule.limit) ||
+    (rule.floor!==null && raw(rule,round)<=rule.floor);
 }
 function forced(rule,round) {
-  return (rule.floor ?? points(rule,round)) + rule.penalty;
+  return (rule.floor ?? points(rule,round))+rule.penalty;
 }
-
-function newGame(index,total) {
-  const special = state.rules.special && index === total-1;
-  const rule = clone(state.rules.modes[Number(special)]);
-  return {
-    rule,special,round:1,remaining:rule.balls,closed:false,order:[],
-    players:match().names.map(() => ({balls:[],override:null,fouls:0,result:null}))
-  };
-}
-
-const win = p => p.override ?? p.balls.includes(1);
-const needed = p => win(p) ? 2 : 3;
-
-function record(g,p) {
-  const round = p.balls[needed(p)-1];
-  if (round === undefined) {
-    p.result = null;
+function record(g,player) {
+  const round = player.balls[requiredBalls(player)-1];
+  if (round===undefined) {
+    player.result = g.closed ? {round:null,base:forced(g.rule,g.round),bonus:0} : null;
     return;
   }
   const base = points(g.rule,round);
-  p.result = {round,base,bonus:win(p) && base>0 ? g.rule.bonus : 0};
+  player.result = {round,base,bonus:qualified(player)&&base>0 ? g.rule.bonus : 0};
 }
-
 function closeGame(g) {
-  for (const p of g.players) {
-    if (!p.result) p.result = {round:null,base:forced(g.rule,g.round),bonus:0};
-  }
   g.closed = true;
+  for (const player of g.players) {
+    if (!player.result) player.result = {round:null,base:forced(g.rule,g.round),bonus:0};
+  }
 }
-
-function reroll(g) {
-  const ids = g.players.flatMap((p,i) => p.result ? [] : [i]);
+function draw(g) {
+  const ids = g.players.flatMap((player,index)=>player.result ? [] : [index]);
   for (let i=ids.length-1;i>0;i--) {
-    const j = Math.floor(Math.random()*(i+1));
-    [ids[i],ids[j]] = [ids[j],ids[i]];
+    const j=Math.floor(Math.random()*(i+1));
+    [ids[i],ids[j]]=[ids[j],ids[i]];
   }
-  g.order = ids;
+  g.order=ids;
+}
+function newGame(index) {
+  const special = state.rules.special && index===match().total-1;
+  const rule = copy(state.rules.modes[Number(special)]);
+  const g = {
+    special,rule,remaining:rule.balls,round:1,closed:false,order:[],
+    players:match().names.map(()=>({balls:[],override:null,fouls:0,result:null}))
+  };
+  draw(g);
+  return g;
+}
+function ready(g) {
+  return g.closed || g.remaining===0 || last(g.rule,g.round) ||
+    g.players.every(player=>player.result);
+}
+function mark(g,player) {
+  if (qualified(player)) {
+    return points(g.rule,player.result?.round ?? g.round)<=0 ? '⊗' : '○';
+  }
+  return g.round===1 && player.override===null && !g.closed ? '○' : '●';
+}
+function stats(m,index) {
+  const summary={fouls:0,penalty:0,total:0,wins:0,longest:0};
+  let streak=0;
+  for (const g of m.games) {
+    const p=g.players[index], result=p.result;
+    summary.fouls+=p.fouls;
+    summary.penalty+=p.fouls*g.rule.foul;
+    if (result) summary.total+=result.base+result.bonus;
+    if (result?.round!=null && result.base>0 && qualified(p)) {
+      summary.wins++;
+      streak++;
+      summary.longest=Math.max(summary.longest,streak);
+    } else streak=0;
+  }
+  summary.total+=summary.penalty;
+  return summary;
 }
 
+function dateLabel(date=new Date()) {
+  const formatter=new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{dateStyle:'long'});
+  const parts=Object.fromEntries(
+    formatter.formatToParts(date).map(({type,value})=>[type,value])
+  );
+  return parts.era+parts.year+'年'+parts.month+'月 ／ Today：'+formatter.format(date);
+}
 function renderSetup() {
-  const tbody = $('entries');
-  tbody.replaceChildren();
-  const names = active() ? match().names : state.names;
+  const body=$('entries');
+  body.replaceChildren();
+  const names=active() ? match().names : state.names;
   for (let i=0;i<5;i++) {
-    const row = tbody.insertRow();
-    const label = row.insertCell();
-    label.textContent = 'PLAYER '+(i+1);
-    const field = document.createElement('input');
-    field.setAttribute('aria-label',label.textContent);
-    field.maxLength = 24;
-    field.value = names[i] ?? '';
-    field.disabled = active();
-    field.oninput = () => {state.names[i]=field.value;save();};
+    const row=body.insertRow();
+    row.insertCell().textContent='PLAYER '+(i+1);
+    const field=element('input');
+    field.setAttribute('aria-label','プレイヤー '+(i+1)+' の名前');
+    field.maxLength=10;
+    field.value=names[i] ?? '';
+    field.disabled=active();
+    field.oninput=()=>{state.names[i]=field.value;save();};
     row.insertCell().append(field);
-    row.insertCell().textContent = '—';
+
+    const oldName=state.previousNames[i];
+    const transfer=button('←','blue',()=>{
+      field.value=Array.from(oldName).slice(0,10).join('');
+      field.oninput();
+    },!oldName || field.disabled);
+    transfer.setAttribute('aria-label',oldName ? oldName+'を転記' : '転記する名前なし');
+    row.insertCell().append(transfer);
+    row.insertCell().textContent=oldName || '—';
   }
-  $('summary').textContent = 'ゲーム数 '+(active()?match().total:state.rules.count)+
-    '　最終ゲームの特別ルール '+(state.rules.special?'あり':'なし');
-  const date = new Date();
-  const format = options => new Intl.DateTimeFormat('ja-JP-u-ca-japanese',options).format(date);
-  $('date').textContent = '今日 '+format({dateStyle:'long'})+
-    '　｜　'+format({era:'long',year:'numeric',month:'long'})+'分';
-  $('start').textContent = active() ? '試合に戻る' : '試合開始';
+  $('setup-info').textContent='全'+(active()?match().total:state.rules.count)+'ゲーム ／ 最終ゲームの特別ルール '+(state.rules.special?'あり':'なし');
+  $('date').textContent=dateLabel();
+  $('start').textContent=active()?'試合に戻る':'試合開始';
 }
 
-function controls(label,value,id,disabled=false) {
-  const flag = disabled ? 'disabled' : '';
-  return '<div class="pair">'+label+' <output>'+value+'</output>'+
-    '<button class="minus" data-act="'+id+'-" aria-label="'+label+'を減らす" '+flag+'>−</button>'+
-    '<button class="plus" data-act="'+id+'+" aria-label="'+label+'を増やす" '+flag+'>＋</button></div>';
+function pair(label,number,minus,plus,canMinus,canPlus) {
+  const line=element('div',undefined,'line');
+  const down=button('−','minus',minus,!canMinus);
+  const up=button('＋','plus',plus,!canPlus);
+  down.setAttribute('aria-label',label+'を戻す');
+  up.setAttribute('aria-label',label+'を進める');
+  line.append(element('b',label),element('output',String(number)),down,up);
+  return line;
+}
+function showLive() {
+  viewing=null;
+  editingRound=null;
+  renderMain();
 }
 
-function renderGame() {
-  const m = match();
-  if (!m) return;
-  const g = game();
-  const live = active() && !g.closed;
-  const done = last(g.rule,g.round) || !g.remaining || g.players.every(p=>p.result);
-  $('finish').disabled = !active();
-  $('draw').disabled = !live;
-  $('undo').disabled = !undo;
-  const pocket = state.pocket;
-  const nextPocket = pocket%6+1;
-  const holes = [1,3,5,2,4,6].map(n =>
-    '<span class="hole '+(n===pocket?'now':n===nextPocket?'next':'')+'">'+n+'</span>').join('');
-
-  $('progress').innerHTML =
-    '<div class="panel">第 <b>'+(m.index+1)+'</b> ゲーム / '+m.total+
-    ' <button class="yellow" data-act="game" '+(!active()||m.index+1===m.total?'disabled':'')+'>次のゲーム</button></div>'+
-    '<div class="panel">'+controls('ラウンド',g.round,'round',!live)+
-    '<div>場の得点 <strong class="big">'+points(g.rule,g.round)+'</strong></div>'+
-    '<button class="yellow" data-act="advance" '+(!live?'disabled':'')+'>'+
-    (g.closed?'ゲーム確定済み':done?'ゲームを確定':'次のラウンド')+'</button></div>'+
-    '<div class="panel">'+controls('残り球',g.remaining,'remaining',!live)+'</div>'+
-    '<div class="panel"><b>ファール位置</b><div class="pockets">'+holes+
-    '<span class="cue" role="img" aria-label="左矢印と手球"></span></div>'+
-    controls('現在の位置',pocket,'pocket')+'<small>次は '+nextPocket+'</small></div>';
-
-  const table = document.createElement('table');
-  table.className = 'board';
-  const header = table.insertRow();
-  header.innerHTML = '<th>ゲーム</th>';
-  for (const name of m.names) {
-    const cell = document.createElement('th');
-    cell.className = 'name';
-    cell.scope = 'col';
-    cell.textContent = name;
-    header.append(cell);
+function pocketPanel() {
+  const panel=element('div',undefined,'panel');
+  const pockets=element('div',undefined,'pockets');
+  const next=state.pocket%6+1;
+  for (const number of [1,3,5,2,4,6]) {
+    pockets.append(element('span',String(number),'hole '+(number===state.pocket?'now':number===next?'next':'')));
   }
+  const cue=element('span',undefined,'cue');
+  cue.setAttribute('role','img');
+  cue.setAttribute('aria-label','左矢印と白い手球');
+  pockets.append(cue);
+  function move(step) {
+    state.pocket=(state.pocket-1+step+6)%6+1;
+    save();
+    renderMain();
+  }
+  panel.append(element('b','ファール位置'),pockets,
+    pair('現在の位置',state.pocket,()=>move(-1),()=>move(1),true,true),
+    element('small','次は '+next));
+  return panel;
+}
 
+function renderMain() {
+  renderProgressHeader();
+  const m=match();
+  const canPlay=active();
+  const index=m ? clamp(viewing ?? m.index,0,m.index) : 0;
+  const g=m?.games[index];
+  const round=g ? clamp(editingRound ?? g.round,1,g.round) : 1;
+  const review=Boolean(m && (index!==m.index || editingRound!==null));
+  const playing=Boolean(canPlay && g && !review && !g.closed);
+
+  document.querySelector('[data-act="scoreboard"]').disabled=!m;
+  document.querySelector('[data-act="review-finish"]').disabled=!canPlay;
+  document.querySelector('[data-act="draw"]').disabled=!playing;
+  const total=m?.total ?? state.rules.count;
+  const progress=$('progress');
+  progress.replaceChildren();
+
+  const gamePanel=element('div',undefined,'panel');
+  const gameHead=element('div',undefined,'panel-head');
+  const title=element('div','第'+(index+1)+'ゲーム','game-title');
+  title.append(element('small','（全'+total+'ゲーム）'));
+  const nextGame=button('次のゲーム',g && ready(g)?'yellow':'wait',()=>{
+    if (!ready(g) && !confirm('未抜けの得点を確定し、次のゲームへ進みますか？')) return;
+    update(()=>{
+      if (!g.closed) closeGame(g);
+      m.index++;
+      m.games.push(newGame(m.index));
+    });
+  },!canPlay || review || index+1>=total);
+  gameHead.append(title,nextGame);
+  function browse(step) {
+    viewing=index+step===m.index ? null : index+step;
+    editingRound=null;
+    renderMain();
+  }
+  gamePanel.append(gameHead,
+    pair('ゲーム表示',index+1,()=>browse(-1),()=>browse(1),index>0,Boolean(m&&index<m.index)));
+  progress.append(gamePanel);
+
+  const roundPanel=element('div',undefined,'panel');
+  function selectRound(step) {
+    const target=round+step;
+    editingRound=target===g.round ? null : target;
+    renderMain();
+  }
+  roundPanel.append(pair('ラウンド',round,()=>selectRound(-1),()=>selectRound(1),
+    Boolean(canPlay&&g&&round>1),Boolean(canPlay&&g&&round<g.round)));
+
+  const rule=g?.rule ?? state.rules.modes[Number(total===1&&state.rules.special)];
+  const value=element('div','場の得点 ');
+  value.append(element('strong',String(points(rule,round)),'points'));
+  const roundButtons=element('div',undefined,'line');
+  const roundText=g?.closed?'ゲーム確定済み':g&&ready(g)?'ゲームを確定':'次のラウンド';
+  roundButtons.append(
+    button(roundText,'yellow',()=>update(()=>{
+      if (ready(g)) closeGame(g);
+      else {g.round++;draw(g);}
+    }),!playing),
+    button('取り消す','',()=>{
+      if (!undo) return;
+      const {rules,pocket}=state;
+      state={...undo,rules,pocket};
+      undo=null;
+      viewing=null;
+      editingRound=null;
+      save();
+      renderMain();
+    },!undo)
+  );
+  roundPanel.append(value,roundButtons);
+  if (review) {
+    roundPanel.append(element('div','訂正中・第'+(index+1)+'ゲーム／第'+round+'ラウンド','target'),
+      button('進行中に戻る','blue',showLive));
+  }
+  progress.append(roundPanel);
+
+  const remainingPanel=element('div',undefined,'panel remaining-panel');
+  function adjustRemaining(step) {
+    update(()=>{g.remaining=clamp(g.remaining+step,0,g.rule.balls);});
+  }
+  remainingPanel.append(pair('残り球',g?.remaining ?? rule.balls,
+    ()=>adjustRemaining(-1),()=>adjustRemaining(1),
+    Boolean(playing&&g.remaining>0),Boolean(playing&&g.remaining<g.rule.balls)));
+  progress.append(remainingPanel,pocketPanel());
+
+  $('order').replaceChildren();
+  if (!g) {
+    $('board').replaceChildren(element('div','プレイヤー設定で名前を入力し、試合開始を押してください。','panel'));
+    return;
+  }
+  renderBoard(m,index,round,review);
+  for (const playerIndex of g.order) {
+    const item=element('li',m.names[playerIndex]);
+    if (g.players[playerIndex].result?.round!=null) item.append(element('small','抜け','result-detail'));
+    $('order').append(item);
+  }
+}
+
+function makeTable(names,css='board') {
+  const table=element('table',undefined,css);
+  const columns=element('colgroup');
+  for (let i=0;i<6;i++) columns.append(element('col'));
+  table.append(columns);
+  const head=table.createTHead().insertRow();
+  head.className='names';
+  head.append(element('th','ゲーム'));
+  for (let i=0;i<5;i++) {
+    const cell=element('th',names[i]||'—',names[i]?'name':'empty');
+    cell.scope='col';
+    head.append(cell);
+  }
+  return table;
+}
+function rowLabel(row,label) {
+  const th=element('th',label);
+  th.scope='row';
+  row.append(th);
+}
+function resultCell(cell,g,player,result,large=false) {
+  const symbol=mark(g,player);
+  const badge=element('span',symbol,'mark-static');
+  badge.setAttribute('aria-label',symbol==='⊗'?'資格切れ':symbol==='○'?'勝ち判定':'負け判定');
+  if (!result) {
+    cell.append(badge,element('span',' —'));
+    return;
+  }
+  const value=result.base+result.bonus;
+  const amount=element('strong',' '+value,(large?'result-value ':'')+(value<0?'negative':''));
+  cell.append(badge,amount);
+  const detail=result.round==null?'未抜け':'第'+result.round+'ラウンド';
+  const breakdown=large?'':' ／ '+result.base+'＋'+result.bonus;
+  cell.append(element('small',detail+breakdown,'result-detail'+(!large&&result.bonus?' bonus':'')));
+}
+
+function renderBoard(m,index,round,review) {
+  const g=m.games[index], canEdit=active();
+  const history=makeTable(m.names);
+  const body=history.createTBody();
   for (let i=0;i<m.total;i++) {
-    const row = table.insertRow();
-    const item = m.games[i];
-    const special = item?.special ?? (state.rules.special && i===m.total-1);
-    row.classList.toggle('active',i===m.index);
-    row.classList.toggle('special',special);
-    row.innerHTML = '<th scope="row">'+(i+1)+(special?'・最終':'')+'</th>';
-    m.names.forEach((_,j) => {
-      const cell = row.insertCell();
-      const p = item?.players[j];
-      if (!p) {cell.textContent='—';return;}
-      const r = p.result;
-      const qualified = win(p);
-      const expired = qualified && points(item.rule,r?.round ?? item.round)<=0;
-      const mark = expired?'⊗':qualified?'○':item.round===1&&p.override===null&&!item.closed?'—':'●';
-      const label = expired?'資格切れ':qualified?'勝ち':mark==='—'?'判定前':'負け';
-      const badge = document.createElement(i===m.index&&live?'button':'span');
-      badge.className = 'mark';
-      badge.textContent = mark;
-      badge.title = label;
-      badge.setAttribute('aria-label',label);
-      if (i===m.index && live) {
-        badge.onclick = () => change(() => {p.override=!win(p);record(item,p);});
-      }
-      cell.append(badge);
-      if (r) {
-        const detail = document.createElement('small');
-        detail.textContent = (r.round===null?'未抜け':'第'+r.round+'R')+
-          ' ｜ '+r.base+' ＋ '+r.bonus+' ＝ '+(r.base+r.bonus);
-        if (r.bonus) detail.className = 'bonus';
-        cell.append(detail);
-      }
-    });
+    const row=body.insertRow(), item=m.games[i];
+    const special=item?.special ?? (state.rules.special&&i===m.total-1);
+    if (i===index) row.classList.add('active-row');
+    if (special) row.classList.add('special');
+    rowLabel(row,'GAME '+(i+1)+(special?'・最終':''));
+    for (let j=0;j<5;j++) {
+      const cell=row.insertCell(), p=item?.players[j];
+      if (!m.names[j]) {cell.className='empty';continue;}
+      if (!p) {cell.textContent='—';continue;}
+      if (i===index&&canEdit) {
+        const symbol=mark(item,p);
+        const markButton=button(symbol,'mark',()=>update(()=>{
+          p.override=symbol==='○' ? false : !qualified(p);
+          record(item,p);
+        }));
+        markButton.setAttribute('aria-label',m.names[j]+'の勝ち判定を訂正');
+        cell.classList.add('mark-cell');
+        cell.append(markButton);
+        if (p.result) markButton.append(element('small',
+          (p.result.round==null?'未抜け':'第'+p.result.round+'R')+' ／ '+(p.result.base+p.result.bonus)+'点',
+          p.result.bonus?'bonus':''));
+      } else resultCell(cell,item,p,p.result);
+    }
   }
 
-  for (const [label,kind] of [['ファール','foul'],['入れた球','ball'],['試合の得点','total']]) {
-    const row = table.insertRow();
-    row.innerHTML = '<th scope="row">'+label+'</th>';
-    m.names.forEach((name,j) => {
-      const p = g.players[j];
-      const fouls = m.games.reduce((sum,x)=>sum+x.players[j].fouls,0);
-      const penalty = m.games.reduce((sum,x)=>sum+x.players[j].fouls*x.rule.foul,0);
-      const total = m.games.reduce((sum,x)=>{
-        const result = x.players[j].result;
-        return sum+(result ? result.base+result.bonus : 0);
-      },penalty);
-      const cell = row.insertCell();
-      if (kind==='total') {cell.innerHTML='<b>'+total+'点</b>';return;}
-      const ball = kind==='ball';
-      const pair = document.createElement('div');
-      pair.className = 'pair';
-      for (const step of [-1,1]) {
-        const b = document.createElement('button');
-        b.className = step<0 ? 'minus' : 'plus';
-        b.textContent = step<0 ? '−' : '＋';
-        b.setAttribute('aria-label',name+'の'+label+(step<0?'を減らす':'を増やす'));
-        b.disabled = !live || (ball
-          ? step<0 ? !p.balls.length : Boolean(p.result)||!g.remaining
-          : step<0&&!p.fouls);
-        b.onclick = () => change(()=>{
-          if (!ball) {p.fouls+=step;return;}
-          if (step>0) p.balls.push(g.round); else p.balls.pop();
-          g.remaining=clamp(g.remaining-step,0,g.rule.balls);
+  const controls=makeTable(m.names);
+  const controlBody=controls.createTBody();
+  for (const [kind,label] of [['foul','ファール'],['ball','入れた球'],['total','試合得点'],['wins','勝利数']]) {
+    const row=controlBody.insertRow();
+    rowLabel(row,label);
+    for (let j=0;j<5;j++) {
+      const cell=row.insertCell(), p=g.players[j];
+      if (!p) {cell.className='empty';continue;}
+      const sum=stats(m,j);
+      if (kind==='total'||kind==='wins') {
+        cell.textContent=kind==='total'?sum.total+'点':sum.wins+'勝';
+        continue;
+      }
+      if (kind==='foul') {
+        cell.append(pair('回数',sum.fouls,()=>update(()=>p.fouls--),()=>update(()=>p.fouls++),
+          canEdit&&p.fouls>0,canEdit),element('small',sum.penalty+'点'));
+        continue;
+      }
+      const at=review?p.balls.lastIndexOf(round):p.balls.length-1;
+      const before=p.balls.filter(savedRound=>savedRound<=round).length;
+      const mayAdd=canEdit && g.remaining>0 &&
+        (review ? before<requiredBalls(p) : !g.closed&&!p.result);
+      cell.append(pair('球',p.balls.length+' / '+requiredBalls(p),
+        ()=>update(()=>{
+          p.balls.splice(at,1);
+          g.remaining=clamp(g.remaining+1,0,g.rule.balls);
           record(g,p);
-        });
-        pair.append(b);
-      }
-      const output = document.createElement('output');
-      output.textContent = ball ? p.balls.length+' / '+needed(p) : fouls+'回';
-      pair.append(output);
-      cell.append(pair);
-      if (!ball) {
-        const amount=document.createElement('small');
-        amount.textContent=penalty+'点';
-        cell.append(amount);
-      }
-    });
+        }),
+        ()=>update(()=>{
+          p.balls.push(round);
+          p.balls.sort((a,b)=>a-b);
+          g.remaining--;
+          record(g,p);
+        }),canEdit&&at>=0&&(review||!g.closed),mayAdd));
+      if (review) cell.append(element('small','このラウンド '+p.balls.filter(r=>r===round).length+'球'));
+    }
   }
-
-  $('board').replaceChildren(table);
-  $('order').replaceChildren(...g.order.map(i=>{
-    const li=document.createElement('li');
-    li.textContent=m.names[i]+(g.players[i].result?.round!=null?'（抜け）':'');
-    return li;
-  }));
+  const list=element('div',undefined,'scroll history');
+  const actions=element('div',undefined,'scroll');
+  list.append(history);
+  actions.append(controls);
+  $('board').replaceChildren(list,actions);
+  if (index>3) list.scrollTop=body.rows[index].offsetTop-body.rows[0].offsetTop;
 }
 
-const fields = [
+function renderResults() {
+  $('score-date').textContent=dateLabel();
+  const original=match();
+  if (!original) {
+    $('result-status').textContent='試合を開始すると結果が表示されます。';
+    $('results').replaceChildren();
+    document.querySelector('[data-act="finish"]').disabled=true;
+    return;
+  }
+  const m=copy(original);
+  if (reviewFinish && !m.ended && !m.games[m.index].closed) closeGame(m.games[m.index]);
+  $('result-status').textContent=m.ended ? '終了した試合の結果' :
+    reviewFinish ? '終了前の確認です。未抜けの得点は、ここで終了した場合の表示です。' : '現在までの結果';
+  document.querySelector('[data-act="finish"]').disabled=m.ended;
+
+  const table=makeTable(m.names,'board');
+  const body=table.createTBody();
+  $('scoreboard').toggleAttribute('data-dense',m.total>8);
+  for (let i=0;i<m.total;i++) {
+    const row=body.insertRow(),g=m.games[i];
+    const special=g?.special ?? (state.rules.special&&i===m.total-1);
+    if (special) row.className='special';
+    rowLabel(row,'GAME '+(i+1)+(special?'・最終':''));
+    for (let j=0;j<5;j++) {
+      const cell=row.insertCell(),p=g?.players[j];
+      if (!m.names[j]||i>=m.total) cell.className='empty';
+      else if (!p?.result) cell.textContent='—';
+      else resultCell(cell,g,p,p.result,true);
+    }
+  }
+  const summaries=m.names.map((_,i)=>stats(m,i));
+  const footer=table.createTFoot();
+  for (const [label,read] of [
+    ['ファール',s=>s.fouls+'回 ／ '+s.penalty+'点'],
+    ['試合得点',s=>s.total+'点'],
+    ['勝利数',s=>s.wins+'勝（最大'+s.longest+'連勝）']
+  ]) {
+    const row=footer.insertRow();
+    rowLabel(row,label);
+    for (let j=0;j<5;j++) {
+      const cell=row.insertCell(), data=summaries[j];
+      if (data) cell.append(element('strong',read(data),label==='試合得点'?'result-value':''));
+      else cell.className='empty';
+    }
+  }
+  $('results').replaceChildren(table);
+}
+
+const fields=[
   ['start','初期点数',1,9999],['balls','初期球数',1,15],
-  ['limit','最大ラウンド数（空欄可）',1,99],['step','減る点数',1,9999],
+  ['limit','最大ラウンド数（空欄可）',1,99],['step','1回に減る点数',1,9999],
   ['after','何ラウンド後から減るか',1,99],['every','減点間隔',1,99],
   ['bonus','勝ちボーナス',0,9999],['floor','終了点（空欄可）',-9999,9999],
   ['foul','ファール減点',-9999,0],['penalty','強制終了の追加ペナルティ',-9999,0]
 ];
-const optional = id => id==='limit'||id==='floor';
+const optional=id=>id==='limit'||id==='floor';
 function valid(rule) {
   return fields.every(([id,,min,max])=>rule[id]===null
-    ? optional(id)
-    : Number.isInteger(rule[id])&&rule[id]>=min&&rule[id]<=max) &&
-    (rule.floor===null||rule.floor<=rule.start);
+    ? optional(id) : Number.isInteger(rule[id])&&rule[id]>=min&&rule[id]<=max)
+    && (rule.floor===null||rule.floor<=rule.start);
 }
-
 function renderSettings() {
-  draft = clone(state.rules);
-  $('count').value = draft.count;
-  $('count').disabled = active();
-  $('count').oninput = () => {draft.count=$('count').valueAsNumber;};
-  $('special').checked = draft.special;
-  $('special').onchange = () => {draft.special=$('special').checked;};
-  $('ruleStatus').textContent = active() ? '変更は次のゲームから適用します。' : '';
-  const table=document.createElement('table');
-  table.innerHTML='<tr><th>項目</th><th>通常</th><th>最終</th></tr>';
+  draft=copy(state.rules);
+  $('game-count').value=draft.count;
+  $('game-count').disabled=active();
+  $('special').checked=draft.special;
+  $('rules-status').textContent=active()?'ルール変更は次のゲームから適用されます。':'';
+  const table=element('table');
+  table.innerHTML='<thead><tr><th>項目</th><th>通常</th><th>最終</th></tr></thead>';
+  const body=table.createTBody();
   for (const [id,label,min,max] of fields) {
-    const row=table.insertRow();
-    row.innerHTML='<th scope="row">'+label+'</th>';
+    const row=body.insertRow();
+    rowLabel(row,label);
     draft.modes.forEach((rule,i)=>{
-      const field=document.createElement('input');
+      const field=element('input');
       field.type='number';
       field.min=min;
       field.max=max;
@@ -408,639 +1073,210 @@ function renderSettings() {
       row.insertCell().append(field);
     });
   }
-  $('ruleFields').replaceChildren(table);
+  $('rule-fields').replaceChildren(table);
   renderPreview();
 }
-
 function renderPreview() {
-  const modes=draft.modes;
-  if (!modes.every(valid)) {
-    $('preview').textContent='設定値を確認してください。';
-    return;
-  }
-  const done=[false,false];
-  let rows='';
-  for(let r=1;r<=31;r++) {
-    const values=modes.map((rule,i)=>{
-      if(done[i])return '<td>—</td>';
+  const area=$('rule-preview');
+  if (!draft.modes.every(valid)) {area.textContent='設定値を確認してください。';return;}
+  const table=element('table');
+  table.innerHTML='<thead><tr><th>場の得点</th><th>通常</th><th>最終</th></tr></thead>';
+  const body=table.createTBody(), done=[false,false];
+  for (let r=1;r<=31;r++) {
+    const row=body.insertRow();
+    rowLabel(row,'第'+r+'R');
+    draft.modes.forEach((rule,i)=>{
+      const cell=row.insertCell();
+      if (done[i]) {cell.textContent='—';return;}
       done[i]=last(rule,r);
-      return '<td>'+points(rule,r)+(done[i]?'（最終）':'')+'</td>';
+      cell.textContent=points(rule,r)+(done[i]?'（最終）':'');
     });
-    rows+='<tr><th>第'+r+'R</th>'+values.join('')+'</tr>';
-    if(done.every(Boolean))break;
+    if (done.every(Boolean)) break;
   }
-  const end=modes.map(rule=>'<td>'+
-    (rule.floor===null?'終了時の場の点 ＋ ('+rule.penalty+')':forced(rule,1))+'</td>');
-  $('preview').innerHTML='<table><tr><th>場の得点</th><th>通常</th><th>最終</th></tr>'+
-    rows+'<tr><th>強制終了時の得点</th>'+end.join('')+'</tr></table>';
+  const end=body.insertRow();
+  rowLabel(end,'強制終了時の未抜け得点');
+  for (const rule of draft.modes) {
+    end.insertCell().textContent=rule.floor===null
+      ? '終了時の場の点 ＋ ('+rule.penalty+')' : forced(rule,1)+'点';
+  }
+  area.replaceChildren(table);
 }
 
-$('rules').onsubmit = event => {
+for (let i=1;i<=12;i++) {
+  const option=element('option',String(i));
+  option.value=i;
+  $('game-count').append(option);
+}
+$('rules-form').onsubmit=event=>{
   event.preventDefault();
   if (!draft.modes.every(valid)) {
-    $('ruleStatus').textContent='終了点などの設定値を確認してください。';
+    $('rules-status').textContent='終了点などの設定値を確認してください。';
     return;
   }
-  state.rules=clone(draft);
+  draft.count=Number($('game-count').value);
+  draft.special=$('special').checked;
+  state.rules=copy(draft);
   save();
-  $('ruleStatus').textContent=active()?'保存しました。次のゲームから適用します。':'設定を保存しました。';
+  $('rules-status').textContent=active()?'保存しました。次のゲームから適用します。':'保存しました。';
 };
-
-$('start').onclick = () => {
-  if(active()){go('game');return;}
+$('start').onclick=()=>{
+  if (active()) {go('game');return;}
   const names=state.names.map(name=>name.trim()).filter(Boolean);
-  if(names.length<2){alert('プレイヤー名を2人以上入力してください。');return;}
+  if (names.length<2) {alert('プレイヤー名を2人以上入力してください。');return;}
   state.match={names,total:state.rules.count,index:0,games:[],ended:false};
-  match().games.push(newGame(0,match().total));
-  reroll(game());
+  match().games.push(newGame(0));
   undo=null;
+  viewing=null;
+  editingRound=null;
   save();
   go('game');
 };
-
-$('game').addEventListener('click',event=>{
-  const b=event.target.closest('[data-act]');
-  if(!b)return;
-  const act=b.dataset.act;
-  const step=act.endsWith('+')?1:-1;
-  if(act.startsWith('pocket')){
-    state.pocket=(state.pocket-1+step+6)%6+1;
-    save();
-    renderGame();
-    return;
-  }
-
-  const g=game(),m=match();
-  if(!active())return;
-  const done=last(g.rule,g.round)||!g.remaining||g.players.every(p=>p.result);
-  if(act==='game'){
-    if(!g.closed&&!done&&!confirm('未抜けの得点を確定し、次のゲームへ進みますか？'))return;
-    change(()=>{
-      if(!g.closed)closeGame(g);
-      m.index++;
-      m.games.push(newGame(m.index,m.total));
-      reroll(game());
-    });
-  } else if(act==='advance'){
-    change(()=>{if(done)closeGame(g);else{g.round++;reroll(g);}});
-  } else if(act.startsWith('round')){
-    const next=g.round+step;
-    const recorded=Math.max(1,...g.players.flatMap(p=>p.balls));
-    if(next<recorded || (step>0&&last(g.rule,g.round)))return;
-    change(()=>g.round=next);
-  } else if(act.startsWith('remaining')){
-    change(()=>g.remaining=clamp(g.remaining+step,0,g.rule.balls));
-  }
+document.querySelectorAll('[data-go]').forEach(item=>item.onclick=()=>{
+  reviewFinish=false;
+  go(item.dataset.go);
 });
-
-$('draw').onclick=()=>{
-  if(confirm('現在の打順を引き直しますか？'))change(()=>reroll(game()));
+document.querySelector('[data-act="scoreboard"]').onclick=()=>{
+  reviewFinish=false;
+  go('scoreboard');
 };
-$('finish').onclick=()=>{
-  if(confirm('現在のゲームを確定し、試合を終了しますか？')){
-    change(()=>{if(!game().closed)closeGame(game());match().ended=true;});
-  }
+document.querySelector('[data-act="review-finish"]').onclick=()=>{
+  reviewFinish=true;
+  go('scoreboard');
 };
-$('undo').onclick=()=>{
-  if(!undo)return;
-  const {pocket,rules}=state;
-  state=undo;
-  state.pocket=pocket;
-  state.rules=rules;
+document.querySelector('[data-act="draw"]').onclick=()=>{
+  if (active() && confirm('現在の打順を引き直しますか？')) update(()=>draw(liveGame()));
+};
+document.querySelector('[data-act="finish"]').onclick=()=>{
+  if (!active() || !confirm('この結果で試合を終了しますか？')) return;
+  const m=match(),g=liveGame();
+  if (!g.closed) closeGame(g);
+  m.ended=true;
+  state.previousNames=[...m.names];
+  state.names=blankNames();
+  reviewFinish=false;
   undo=null;
+  viewing=null;
+  editingRound=null;
   save();
-  renderGame();
+  go('setup');
 };
-document.querySelectorAll('[data-screen]').forEach(button=>{
-  button.onclick=()=>{
-    if(button.dataset.screen==='game'&&!match()){go('setup');return;}
-    go(button.dataset.screen);
-  };
-});
-go(match()?'game':'setup');
-</script>
-  <style>
-.results-scroll { overflow:auto; max-height:76vh; }
-.results-table { table-layout:fixed; min-width:660px; }
-.results-table th:first-child { width:110px; }
-.results-table th,.results-table td { padding:7px 4px; }
-.results-table .name { font-size:clamp(16px,2vw,26px); }
-.results-table .result-value {
-  display:flex; align-items:baseline; justify-content:center; gap:.4em;
-  font-size:clamp(21px,3vw,36px); font-weight:800;
-}
-.results-table small { font-size:13px; }
-.results-table .negative { color:#b51829; }
-.results-table .unused { background:#bcbcbc; color:#3e3e3e; }
-.results-table .final-game th { background:#ffdf69; }
-.results-actions { justify-content:space-between; }
-.previous-copy { min-width:44px; border-radius:50%; font-size:23px; }
-#score-correction {
-  width:min(92vw,540px); max-height:90vh; overflow:auto; padding:20px;
-  border:2px solid #36577d; border-radius:14px; color:#171717;
-}
-#score-correction::backdrop { background:#0009; }
-#score-correction label { display:block; margin:10px 0; }
-#score-correction select { font:inherit; min-height:40px; max-width:100%; }
-</style>
 
-<script>
+function renderProgressHeader() {
+  const m=match();
+  const current=m?.games[m.index];
+  $('headline-game').textContent='第'+(m ? m.index+1 : 1)+'ゲーム';
+  $('headline-round').textContent='第'+(current?.round ?? 1)+'ラウンド';
+}
+
+const mainScreen=$('game');
+const stickyHeader=element('div',undefined,'main-sticky');
+const plaques=element('div',undefined,'progress-plaques');
+
+for (const id of ['headline-game','headline-round']) {
+  const plaque=element('strong');
+  plaque.id=id;
+  plaques.append(plaque);
+}
+
+mainScreen.prepend(stickyHeader);
+stickyHeader.append($('main-actions'),plaques);
+
+const playerColumn=element('div',undefined,'player-column');
+const turnOrder=mainScreen.querySelector('.draw');
+const playerBoard=$('board');
+playerBoard.before(playerColumn);
+playerColumn.append(turnOrder,playerBoard);
+
+function measureToolbar() {
+  mainScreen.style.setProperty('--toolbar-height',stickyHeader.offsetHeight+'px');
+}
+
+if ('ResizeObserver' in window) {
+  const toolbarObserver=new ResizeObserver(measureToolbar);
+  toolbarObserver.observe(stickyHeader);
+} else {
+  window.addEventListener('resize',measureToolbar);
+  const previousRenderMain=renderMain;
+  renderMain=function () {
+    previousRenderMain();
+    measureToolbar();
+  };
+}
+
+
 {
-  const renderMain = renderGame;
-  const renderPlayers = renderSetup;
-  const navigate = go;
+  const toolbar=document.querySelector('#game .main-sticky');
+  const drawButton=document.querySelector('[data-act="draw"]');
+  const orderList=$('order');
+  const toolbarActions=element('div',undefined,'toolbar-actions');
+  orderList.setAttribute('aria-label','打順');
+  drawButton.textContent='打順再抽選';
 
-  function element(tag, text, css) {
-    const node = document.createElement(tag);
-    if (text !== undefined) node.textContent = text;
-    if (css) node.className = css;
-    return node;
+  let latestSaved=JSON.stringify(state);
+  let previousSaved=null;
+  const originalSave=save;
+  const originalRenderMain=renderMain;
+
+  function undoLastOperation() {
+    if (previousSaved===null) return;
+    state=JSON.parse(previousSaved);
+    previousSaved=null;
+    latestSaved=JSON.stringify(state);
+    undo=null;
+    viewing=null;
+    editingRound=null;
+    reviewFinish=false;
+    originalSave();
+    go(active()?'game':'setup');
   }
 
-  function button(text, css, action) {
-    const node = element('button',text,css);
-    node.type = 'button';
-    node.onclick = action;
-    return node;
-  }
+  const undoButton=button('操作取消','undo-action',undoLastOperation,true);
+  toolbarActions.append(drawButton,undoButton);
+  toolbar.append(toolbarActions);
 
-  const results = element('section');
-  results.id = 'results-screen';
-  results.hidden = true;
-  const resultsScroll = element('div',undefined,'results-scroll');
-  const resultsActions = element('nav',undefined,'results-actions');
-  const finishResults = button('試合終了','red',finishMatch);
-  resultsActions.append(button('メイン画面へ','blue',()=>go('game')),finishResults);
-  results.append(element('h1','スコアボード'),resultsScroll,resultsActions);
-  $('game').after(results);
-  const openResults = button('スコアボード','blue',()=>go('results'));
-  $('game').querySelector('nav').prepend(openResults);
-
-  function hasWon(player) {
-    return Boolean(player.result?.round != null && win(player) && player.result.base > 0);
-  }
-
-  function summaryFor(m,index) {
-    let fouls=0, penalty=0, score=0, wins=0, streak=0, longest=0;
-    for (const g of m.games) {
-      const p=g.players[index];
-      fouls += p.fouls;
-      penalty += p.fouls*g.rule.foul;
-      if (p.result) score += p.result.base+p.result.bonus;
-      if (hasWon(p)) {
-        wins++;
-        streak++;
-        longest=Math.max(longest,streak);
-      } else {
-        streak=0;
-      }
+  save=function () {
+    const next=JSON.stringify(state);
+    if (next!==latestSaved) {
+      previousSaved=latestSaved;
+      latestSaved=next;
     }
-    return {fouls,penalty,total:score+penalty,wins,longest};
-  }
-
-  function renderResults() {
-    const m=match();
-    if (!m) return;
-    finishResults.disabled=m.ended;
-    const table=element('table',undefined,'results-table');
-    const head=table.createTHead().insertRow();
-    head.append(element('th','ゲーム'));
-    const slots=Array.from({length:5},(_,i)=>i);
-    for (const i of slots) {
-      const cell=element('th',m.names[i] || '—','name');
-      cell.scope='col';
-      head.append(cell);
-    }
-
-    const body=table.createTBody();
-    for (let i=0;i<12;i++) {
-      const row=body.insertRow();
-      const g=m.games[i];
-      const special=g?.special ?? (state.rules.special && i===m.total-1);
-      if (special) row.className='final-game';
-      const label=element('th','GAME '+(i+1)+(special?'・最終':''));
-      label.scope='row';
-      if (i>=m.total) label.className='unused';
-      row.append(label);
-      for (const j of slots) {
-        const cell=row.insertCell();
-        if (i>=m.total || !m.names[j]) {
-          cell.className='unused';
-          continue;
-        }
-        const p=g?.players[j];
-        const r=p?.result;
-        if (!r) { cell.textContent='—'; continue; }
-        const qualified=win(p);
-        const expired=qualified && points(g.rule,r.round ?? g.round)<=0;
-        const mark=element('span',expired?'⊗':qualified?'○':'●');
-        mark.setAttribute('aria-label',expired?'資格切れ':qualified?'勝ち判定':'負け判定');
-        const value=r.base+r.bonus;
-        const line=element('div',undefined,'result-value');
-        line.append(mark,element('strong',String(value),value<0?'negative':''));
-        cell.append(line,element('small',r.round==null?'未抜け':'第'+r.round+'ラウンド'));
-      }
-    }
-
-    const foot=table.createTFoot();
-    const stats=slots.map(i=>m.names[i]?summaryFor(m,i):null);
-    for (const [label,format] of [
-      ['ファール',s=>s.fouls+'回 ／ '+s.penalty+'点'],
-      ['試合の得点',s=>s.total+'点'],
-      ['勝利数',s=>s.wins+'勝（最大'+s.longest+'連勝）']
-    ]) {
-      const row=foot.insertRow();
-      const title=element('th',label);
-      title.scope='row';
-      row.append(title);
-      for (const stat of stats) {
-        const cell=row.insertCell();
-        if (stat) cell.append(element('strong',format(stat)));
-        else cell.className='unused';
-      }
-    }
-    resultsScroll.replaceChildren(table);
-  }
-
-  go=function (screen) {
-    results.hidden=screen!=='results';
-    if (screen!=='results') { navigate(screen); return; }
-    if (!match()) { results.hidden=true; navigate('game'); return; }
-    for (const id of ['setup','game','settings']) $(id).hidden=true;
-    renderResults();
+    originalSave();
+    undoButton.disabled=previousSaved===null;
   };
 
-  function finishMatch() {
-    if (!active() || !confirm('現在のゲームを確定し、試合を終了しますか？')) return;
-    change(()=>{
-      if (!game().closed) closeGame(game());
-      match().ended=true;
-      state.previousNames=[...match().names];
-      state.names=Array(5).fill('');
-    });
-    go('setup');
-  }
-  $('finish').onclick=finishMatch;
+  const settingsNav=$('settings').querySelector('nav');
+  settingsNav.classList.add('settings-actions');
+  const saveSettings=$('rules-form').querySelector('button[type="submit"]');
+  settingsNav.prepend(saveSettings);
+  settingsNav.append(button('スコアボード','blue',()=>{
+    reviewFinish=false;
+    go('scoreboard');
+  }));
+  $('rules-form').append(settingsNav);
 
-  renderSetup=function () {
-    renderPlayers();
-    const table=$('entries').closest('table');
-    const header=table.tHead.rows[0];
-    if (header.cells.length===3) {
-      const copyHeader=element('th','転記');
-      copyHeader.scope='col';
-      header.insertBefore(copyHeader,header.cells[2]);
+  renderMain=function () {
+    originalRenderMain();
+    undoButton.disabled=previousSaved===null;
+    const localUndo=Array.from($('progress').querySelectorAll('button'))
+      .find(item=>item.textContent==='取り消す');
+    if (localUndo) {
+      localUndo.onclick=undoLastOperation;
+      localUndo.disabled=previousSaved===null;
     }
 
-    const names=state.previousNames ?? (match()?.ended ? match().names : []);
-    Array.from($('entries').rows).forEach((row,i)=>{
-      const input=row.cells[1].querySelector('input');
-      const name=names[i];
-      row.cells[2].textContent=name || '—';
-      const copy=button('←','blue previous-copy',()=>{
-        input.value=Array.from(name).slice(0,10).join('');
-        input.dispatchEvent(new Event('input',{bubbles:true}));
-      });
-      copy.disabled=!name || input.disabled;
-      copy.setAttribute('aria-label',name?name+'を今回の欄に転記':'転記する名前なし');
-      row.insertCell(2).append(copy);
-    });
-  };
-
-  const dialog=element('dialog');
-  dialog.id='score-correction';
-  dialog.setAttribute('aria-labelledby','score-correction-title');
-  $('game').append(dialog);
-
-  function openCorrection(index,playerIndex=0,selectedRound) {
-    const g=match().games[index];
-    if (!g?.closed || !active()) return;
-
-    const title=element('h2','第'+(index+1)+'ゲームの訂正');
-    title.id='score-correction-title';
-    const playerSelect=element('select');
-    match().names.forEach((name,i)=>{
-      const option=element('option',name);
-      option.value=i;
-      playerSelect.append(option);
-    });
-    playerSelect.value=playerIndex;
-    const p=g.players[playerIndex];
-
-    const roundSelect=element('select');
-    for (let r=1;r<=g.round;r++) {
-      const option=element('option','第'+r+'ラウンド');
-      option.value=r;
-      roundSelect.append(option);
-    }
-    roundSelect.value=selectedRound ?? p.result?.round ?? g.round;
-    const selection=()=>Number(roundSelect.value);
-    playerSelect.onchange=()=>openCorrection(index,Number(playerSelect.value));
-    roundSelect.onchange=()=>openCorrection(index,playerIndex,selection());
-
-    const round=selection();
-    const count=p.balls.filter(r=>r===round).length;
-    const status=element('p',
-      'このラウンド '+count+'球 ／ ゲーム合計 '+p.balls.length+'球 ／ '+
-      (p.result?.round==null?'未抜け':'第'+p.result.round+'ラウンドで抜け')+
-      ' ／ 得点 '+(p.result?p.result.base+p.result.bonus:'—')+' ／ ファール '+p.fouls+'回');
-
-    function apply(update) {
-      change(()=>{
-        update();
-        record(g,p);
-        if (!p.result) p.result={round:null,base:forced(g.rule,g.round),bonus:0};
-      });
-      openCorrection(index,playerIndex,round);
-    }
-    const add=button('球＋1','blue',()=>apply(()=>{
-      p.balls.push(round);
-      p.balls.sort((a,b)=>a-b);
-      g.remaining--;
-    }));
-    add.disabled=!g.remaining ||
-      p.balls.filter(saved=>saved<=round).length>=needed(p);
-    const remove=button('球−1','',()=>apply(()=>{
-      p.balls.splice(p.balls.lastIndexOf(round),1);
-      g.remaining=clamp(g.remaining+1,0,g.rule.balls);
-    }));
-    remove.disabled=!count;
-    const foulDown=button('ファール−1','',()=>apply(()=>p.fouls--));
-    foulDown.disabled=!p.fouls;
-    const changeMark=button(win(p)?'○ 勝ち → ● 負け':'● 負け → ○ 勝ち','',
-      ()=>apply(()=>p.override=!win(p)));
-
-    const playerLabel=element('label','プレイヤー ');
-    playerLabel.append(playerSelect);
-    const roundLabel=element('label','訂正するラウンド ');
-    roundLabel.append(roundSelect);
-    const actions=element('div',undefined,'pair');
-    actions.append(remove,add,changeMark,foulDown,
-      button('ファール＋1','',()=>apply(()=>p.fouls++)));
-    const close=element('nav');
-    close.append(button('閉じる','blue',()=>dialog.close()));
-    dialog.replaceChildren(title,playerLabel,roundLabel,status,actions,close);
-    if (!dialog.open) dialog.showModal();
-  }
-
-  renderGame=function () {
-    renderMain();
-    openResults.disabled=!match();
-    if (!active()) return;
-    const row=$('board').querySelector('tr.active');
-    if (!row) return;
-    const index=row.rowIndex-1;
-    if (match().games[index]?.closed) {
-      $('progress').querySelector('.panel').append(
-        button('このゲームのスコアを訂正','blue',()=>openCorrection(index))
-      );
+    const labels=$('board').querySelectorAll('.history tbody th[scope="row"]');
+    for (const label of labels) {
+      const found=label.textContent.match(/^GAME\s*(\d+)(・最終)?$/);
+      if (!found) continue;
+      const gameTag=element('span','GAME'+found[1],'game-tag');
+      label.replaceChildren(gameTag);
+      if (found[2]) label.append(element('small','（最終）','final-tag'));
     }
   };
-
-  go(match() && !match().ended ? 'game' : 'setup');
 }
+
+go(active()?'game':'setup');
+
 </script>
 </body>
-<style>
-.game-number strong { display:block; font-size:24px; }
-.game-number small { margin:2px 0 8px; }
-.next-game-wait { background:#454b53; color:#fff; }
-.board .active th,.board .active td { box-shadow:none; }
-.board .active { outline:3px solid #c92336; outline-offset:-3px; }
-.board .mark { min-width:48px; min-height:48px; padding:0 6px; font-size:32px; line-height:1; }
-.history-scroll { max-height:42vh; max-height:42svh; overflow:auto; }
-.play-controls { margin-top:8px; }
-.correction { margin:6px 0; font-weight:700; color:#96331e; }
-.draw ol { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:8px 28px; padding-left:30px; }
-.draw li { padding:6px; font-size:clamp(18px,2.3vw,30px); font-weight:700; overflow-wrap:anywhere; }
-.draw li small { font-size:13px; }
-</style>
-<script>
-{
-  // 前回のHTMLで定義した画面と得点計算を使う
-  const oldRenderGame = renderGame;
-  const oldRenderSetup = renderSetup;
-  let viewedGame = null;
-  let correctionRound = null;
-
-  try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    if (saved?.pocket == null) state.pocket = 1;
-  } catch {
-    state.pocket = 1;
-  }
-
-  renderSetup = function () {
-    oldRenderSetup();
-    $('entries').querySelectorAll('input').forEach(field => {
-      field.maxLength = 10;
-    });
-  };
-
-  function makeButton(text, label, css, action, disabled = false) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = text;
-    button.className = css;
-    button.setAttribute('aria-label', label);
-    button.disabled = disabled;
-    button.onclick = action;
-    return button;
-  }
-
-  function returnToLive() {
-    viewedGame = null;
-    correctionRound = null;
-    renderGame();
-  }
-
-  function editBallAt(g, player, round, step) {
-    const balls = player.balls;
-    const at = balls.lastIndexOf(round);
-    if (step < 0 && at < 0) return;
-    if (step > 0 && !g.remaining) return;
-    change(() => {
-      if (step < 0) {
-        balls.splice(at, 1);
-      } else {
-        const later = balls.findIndex(savedRound => savedRound > round);
-        balls.splice(later < 0 ? balls.length : later, 0, round);
-      }
-      g.remaining = clamp(g.remaining - step, 0, g.rule.balls);
-      record(g, player);
-      if (g.closed && !player.result) {
-        player.result = {round:null, base:forced(g.rule,g.round), bonus:0};
-      }
-    });
-  }
-
-  function renderPreviewBoard() {
-    $('progress').innerHTML =
-      '<div class="panel game-number"><strong>第1ゲーム</strong><small>（全' +
-      state.rules.count + 'ゲーム）</small></div>' +
-      '<div class="panel">第1ラウンド<br>場の得点 <strong class="big">' +
-      points(state.rules.modes[Number(state.rules.count===1 && state.rules.special)],1) +
-      '</strong></div>';
-    $('board').innerHTML =
-      '<div class="panel"><b>開始前のスコアボード</b>' +
-      '<p>プレイヤー設定で名前を入力し、試合開始を押すと得点を入力できます。</p></div>';
-    $('order').replaceChildren();
-    for (const id of ['finish','undo','draw']) $(id).disabled = true;
-  }
-
-  renderGame = function () {
-    const m = match();
-    if (!m) {
-      renderPreviewBoard();
-      return;
-    }
-
-    const liveIndex = m.index;
-    const index = viewedGame === null ? liveIndex : clamp(viewedGame,0,liveIndex);
-    const historical = index !== liveIndex;
-    const g = m.games[index];
-    const round = correctionRound ?? g.round;
-    const correcting = correctionRound !== null;
-
-    // 表示だけを切り替える。保存されている進行位置は元に戻す。
-    m.index = index;
-    try { oldRenderGame(); }
-    finally { m.index = liveIndex; }
-
-    const progress = $('progress');
-    const first = progress.querySelector('.panel');
-    const nextGame = first.querySelector('[data-act="game"]');
-    const gameReady = g.closed || !g.remaining ||
-      last(g.rule,g.round) || g.players.every(player=>player.result);
-    nextGame.classList.toggle('yellow', gameReady);
-    nextGame.classList.toggle('next-game-wait', !gameReady);
-    nextGame.disabled ||= historical || correcting;
-    first.replaceChildren();
-    first.classList.add('game-number');
-    const heading = document.createElement('strong');
-    heading.textContent = '第' + (index+1) + 'ゲーム';
-    const total = document.createElement('small');
-    total.textContent = '（全' + m.total + 'ゲーム）';
-    const pair = document.createElement('div');
-    pair.className = 'pair';
-    const browse = step => {
-      const target = index + step;
-      viewedGame = target === liveIndex ? null : target;
-      correctionRound = null;
-      renderGame();
-    };
-    pair.append(
-      makeButton('−','前のゲームを表示','minus',()=>browse(-1),index===0),
-      makeButton('＋','後のゲームを表示','plus',()=>browse(1),index===liveIndex)
-    );
-    first.append(heading,total,pair,nextGame);
-
-    const roundPanel = progress.querySelectorAll('.panel')[1];
-    const roundOutput = roundPanel.querySelector('output');
-    roundOutput.textContent = round;
-    roundPanel.querySelector('.big').textContent = points(g.rule,round);
-    if (historical || correcting) {
-      const label = document.createElement('p');
-      label.className = 'correction';
-      label.textContent = '訂正中・第' + (index+1) + 'ゲーム／第' + round + 'ラウンド';
-      roundPanel.append(label,makeButton('進行中に戻る','進行中に戻る','blue',returnToLive));
-    }
-
-    for (const step of [-1,1]) {
-      const button = roundPanel.querySelector('[data-act="round'+(step<0?'-':'+')+'"]');
-      button.removeAttribute('data-act');
-      button.disabled = m.ended || round+step<1 || round+step>g.round;
-      button.onclick = () => {
-        const target = round + step;
-        correctionRound = target===g.round ? null : target;
-        renderGame();
-      };
-    }
-    const review = historical || correcting;
-    if (review) {
-      progress.querySelectorAll('[data-act="advance"],[data-act^="remaining"]')
-        .forEach(button=>button.disabled=true);
-      $('draw').disabled = true;
-      $('finish').disabled = true;
-    }
-
-    const board = $('board');
-    const history = board.querySelector('table');
-    const currentRow = history.rows[index+1];
-    if (g.round === 1 && !g.closed) {
-      g.players.forEach((player,j)=>{
-        if (player.override !== null || player.balls.length) return;
-        const badge = currentRow.cells[j+1].querySelector('.mark');
-        badge.textContent = '○';
-        badge.title = '仮の白丸・第1ラウンドで判定';
-        badge.setAttribute('aria-label',badge.title);
-        if (badge.tagName==='BUTTON') {
-          badge.onclick = () => change(()=>{
-            player.override = false;
-            record(g,player);
-          });
-        }
-      });
-    }
-
-    const play = document.createElement('table');
-    play.className = 'board play-controls';
-    play.append(history.rows[0].cloneNode(true));
-    const foulRow = history.rows[m.total+1];
-    const ballRow = history.rows[m.total+2];
-    const totalRow = history.rows[m.total+3];
-    play.append(foulRow,ballRow,totalRow);
-
-    if (review) {
-      foulRow.querySelectorAll('button').forEach(button=>button.disabled=true);
-      currentRow.querySelectorAll('button').forEach(button=>button.disabled=true);
-      g.players.forEach((player,j)=>{
-        const [minus,plus] = ballRow.cells[j+1].querySelectorAll('button');
-        minus.disabled = m.ended || !player.balls.includes(round);
-        plus.disabled = m.ended || !g.remaining ||
-          player.balls.filter(savedRound=>savedRound<=round).length >= needed(player);
-        minus.onclick = () => editBallAt(g,player,round,-1);
-        plus.onclick = () => editBallAt(g,player,round,1);
-      });
-    }
-
-    const wins = play.insertRow();
-    wins.innerHTML = '<th scope="row">勝利数</th>';
-    m.names.forEach((_,j)=>{
-      wins.insertCell().textContent = m.games.filter(item=>{
-        const player=item.players[j];
-        return player.result?.round!=null && win(player) && player.result.base>0;
-      }).length + '勝';
-    });
-
-    const historyScroll = document.createElement('div');
-    historyScroll.className = 'history-scroll';
-    board.replaceChildren(historyScroll,play);
-    historyScroll.append(history);
-    if (index>3) historyScroll.scrollTop = currentRow.offsetTop - history.rows[1].offsetTop;
-
-    Array.from($('order').children).forEach((item,i)=>{
-      const playerIndex=g.order[i];
-      item.textContent=m.names[playerIndex];
-      if (g.players[playerIndex].result?.round!=null) {
-        const note=document.createElement('small');
-        note.textContent='抜け';
-        item.append(note);
-      }
-    });
-  };
-
-  // 設定画面からは、試合開始前でもメイン画面を表示する
-  go = function (screen) {
-    for (const id of ['setup','game','settings']) $(id).hidden = id!==screen;
-    if (screen==='setup') renderSetup();
-    if (screen==='game') renderGame();
-    if (screen==='settings') renderSettings();
-  };
-  document.querySelectorAll('[data-screen]').forEach(button=>{
-    button.onclick=()=>go(button.dataset.screen);
-  });
-  go(match()?'game':'setup');
-}
-</script>
 </html>
